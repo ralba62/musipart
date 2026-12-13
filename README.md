@@ -13,7 +13,8 @@
 
 On reçoit souvent un seul PDF (souvent scanné) qui contient toutes les parties d'un morceau : piccolo, flûtes, clarinettes, cuivres, percussions… Musipart lit l'en-tête de chaque page, retrouve les instruments présents et crée le PDF de la partie que vous choisissez.
 
-- **Détection automatique** des instruments, du nom du morceau et du compositeur, même sur un scan (reconnaissance de texte dans le navigateur).
+- **Détection automatique** des instruments, du nom du morceau et du compositeur (ou de l'arrangeur), même sur un scan ou une photo (reconnaissance de texte dans le navigateur).
+- **Deux mises en page reconnues** : parties classiques (« 1st Flute », « 2nd Clarinet »…) et arrangements flexibles (« Part 1 : Flute », « Part 2 : Alto Saxophone »…).
 - **Recherche en français** : tapez « clarinette », « cor » ou « hautbois » pour filtrer la liste.
 - **Nom de fichier clair** : `nom du morceau - compositeur - partie.pdf`, par exemple `A Christmas Festival - Leroy Anderson - 1st Bb Clarinet.pdf`.
 - **Tout l'orchestre d'un coup** : le bouton « Tout télécharger (ZIP) » crée un PDF par partie.

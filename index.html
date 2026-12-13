@@ -86,7 +86,7 @@ footer a{color:var(--accent)}
     <h2>3. Choisissez votre partie</h2>
     <div class="fields">
       <div><label for="title">Nom du morceau</label><input type="text" id="title"></div>
-      <div><label for="composer">Compositeur</label><input type="text" id="composer"></div>
+      <div><label for="composer">Compositeur ou arrangeur</label><input type="text" id="composer"></div>
     </div>
     <div class="hint">Le fichier s'appellera « nom du morceau - compositeur - partie ». Vous pouvez corriger chaque champ, ainsi que les noms et les pages des parties.</div>
     <div class="tools">
@@ -113,7 +113,7 @@ import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs';
 
 const $ = s => document.querySelector(s);
-const HEADER_RATIO = 0.22;   // part haute de la page lue par l'OCR
+const HEADER_RATIO = 0.25;   // part haute de la page lue par l'OCR
 const OCR_WIDTH = 1200;      // largeur de rendu pour l'OCR (px)
 
 let pdfBytes = null, result = null, thumbs = [], fileBase = '';
