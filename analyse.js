@@ -453,6 +453,71 @@
     return { title, composer: nice(composer), parts: out, pages: info, spread: true };
   }
 
+  // ---------- Noms en français ----------
+  // « 2nd B♭ Clarinet » → « Clarinette 2 », « Hoorn I F » → « Cor 1 en fa », « Pauken Timpani » → « Timbales ».
+  // Renvoie '' si l'instrument n'est pas reconnu (on garde alors le nom d'origine).
+  const ORD_NUM = { first: '1', second: '2', third: '3' };
+  function frSegment(seg, whole) {
+    const s = ' ' + seg.toLowerCase().replace(/♭/g, 'b').replace(/[^a-zà-ÿ0-9.+]+/g, ' ') + ' ';
+    const has = re => re.test(s);
+    const flat = (has(/ eb /) || /E♭/.test(seg)) ? 'mi♭' : (has(/ bb /) || /B♭/.test(seg)) ? 'si♭' : '';
+    let base = '', key = '';
+    if (has(/english horn|cor anglais/)) base = 'Cor anglais';
+    else if (has(/piccolo/)) base = 'Piccolo';
+    else if (has(/flute|fluit|flûte/)) base = has(/ alto /) ? 'Flûte alto' : 'Flûte';
+    else if (has(/oboe|hobo|hautbois/)) base = 'Hautbois';
+    else if (has(/bassoon|fagot|basson/)) base = 'Basson';
+    else if (has(/sax/)) base = 'Saxophone' + (has(/soprano/) ? ' soprano' : has(/ alto | alt /) ? ' alto' : has(/tenor|ténor/) ? ' ténor' : has(/bariton|baryton/) ? ' baryton' : has(/ bass | bas | basse /) ? ' basse' : '');
+    else if (has(/clarinet|klarinet/)) {
+      base = has(/contra/) ? 'Clarinette contrebasse' : has(/ alto | alt /) ? 'Clarinette alto' : has(/ bass | bas | basse /) ? 'Clarinette basse' : flat === 'mi♭' ? 'Petite clarinette mi♭' : 'Clarinette';
+      if (has(/ solo /)) base += ' solo';
+    }
+    else if (has(/flugel|flügel|bugel|bugle/)) base = 'Bugle';
+    else if (has(/cornet/)) base = 'Cornet';
+    else if (has(/trumpet|trompet/)) base = 'Trompette';
+    else if (has(/bariton|baryton|tenor hoorn|tenorhoorn|tenor horn/)) base = 'Baryton';
+    else if (has(/horn|hoorn| cor /)) { base = 'Cor'; key = has(/ f | fa /) ? ' en fa' : flat ? ' en ' + flat : ''; }
+    else if (has(/trombone|posaune/)) base = has(/ bass /) ? 'Trombone basse' : 'Trombone';
+    else if (has(/euphonium/)) base = 'Euphonium';
+    else if (has(/tuba/)) base = 'Tuba' + (has(/ c | ut /) ? ' ut' : flat ? ' ' + flat : '');
+    else if (has(/string ?bass|strijkbas|double bass|contrebasse à cordes/)) base = 'Contrebasse à cordes';
+    else if (has(/timpani|pauken|timbales/)) base = 'Timbales';
+    else if (has(/mallet|xylo|glock|marimba|vibra/)) base = 'Claviers';
+    else if (has(/drum ?set|batterie/)) base = 'Batterie';
+    else if (has(/percussion|slagwerk/)) base = 'Percussions';
+    else if (has(/cello|violoncelle/)) base = 'Violoncelle';
+    else if (has(/violin|violon/)) base = 'Violon';
+    else if (has(/viola/) || s === ' alto ') base = 'Alto';
+    else if (has(/piano/)) base = 'Piano';
+    else if (has(/ bass | bas | basse | basses | contrebasse /)) base = flat ? 'Basse ' + flat : /tuba/i.test(whole) ? 'Basse' : 'Contrebasse';
+    if (!base) return '';
+    // Numéro de pupitre : 1st, 2nd, I, II, 1, « I + II »
+    let num = '';
+    const m = seg.match(/\b([123])(?:st|nd|rd)\b/i);
+    if (m) num = m[1];
+    else {
+      const nums = (seg.match(/(?:^|\s)(III|II|I|[123])(?=\s|$)/g) || []).map(t => t.trim()).map(t => /^I+$/.test(t) ? String(t.length) : t);
+      if (nums.length) num = [...new Set(nums)].join(' et ');
+    }
+    const letter = (seg.match(/\b(?:III|II|I|[123])\s+([AB])(?=\s|$)/) || [])[1];
+    let out = base + (num ? ' ' + num : '') + (letter ? ' ' + letter : '') + key;
+    if (/\bT\.C\.|treble clef/i.test(seg)) out += ' (clé de sol)';
+    else if (/\bB\.C\.|bass clef/i.test(seg) || (base === 'Euphonium' && has(/ basse /))) out += ' (clé de fa)';
+    return out;
+  }
+  function frenchName(name) {
+    if (!name) return '';
+    const group = name.match(/\((Part|Partie|Percussion)\s*(\d+)\)\s*$/i);
+    const main = name.replace(/\((Part|Partie|Percussion)\s*\d+\)\s*$/i, '').trim();
+    const segs = main.split('/').map(x => frSegment(x, name));
+    if (!segs[0]) return '';
+    const uniq = [];
+    for (const x of segs.filter(Boolean)) if (!uniq.includes(x)) uniq.push(x);
+    let out = uniq.join(' / ');
+    if (group) out += /^perc/i.test(group[1]) ? ` (percussion ${group[2]})` : ` (partie ${group[2]})`;
+    return out;
+  }
+
   // ---------- Familles d'instruments ----------
 
   const FAMILIES = [
@@ -489,7 +554,7 @@
     return FAMILIES.find(f => f.key === best) || OTHER;
   }
 
-  const api = { analyse, analysePage, cleanInstrument, consensus, family, FAMILIES };
+  const api = { analyse, analysePage, cleanInstrument, consensus, family, frenchName, FAMILIES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Musipart = api;
 })(typeof window !== 'undefined' ? window : globalThis);

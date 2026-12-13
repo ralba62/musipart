@@ -108,6 +108,14 @@ dialog#retouch::backdrop{background:rgba(1,20,80,.55)}
 .rt-img canvas{max-width:150px;max-height:190px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.2);background:#fff}
 .rt-ctl{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:.9rem}
 .rt-ctl label{display:flex;gap:6px;align-items:center;margin:0;color:var(--text)}
+.orig{font-size:.8rem;color:var(--muted);margin-top:3px}.orig b{font-weight:600;color:var(--text)}
+dialog#apercu{border:0;border-radius:22px;padding:0;max-width:900px;width:calc(100% - 32px);box-shadow:0 30px 80px rgba(1,20,80,.35);color:var(--text)}
+dialog#apercu::backdrop{background:rgba(1,20,80,.55)}
+.ap-pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.ap-page{text-align:center;font-size:.85rem;color:var(--muted)}
+.ap-img{height:270px;display:grid;place-items:center;overflow:hidden}
+.ap-img canvas{max-width:190px;max-height:262px;box-shadow:0 1px 5px rgba(0,0,0,.25);background:#fff;border-radius:3px}
+.report{color:var(--accent)}
 .rt-foot{display:flex;justify-content:flex-end;gap:10px;padding:12px 22px 18px;border-top:1px solid var(--line)}
 @media (max-width:720px){.rt-opts{grid-template-columns:1fr}}
 .hide{display:none}
@@ -150,7 +158,8 @@ dialog#retouch::backdrop{background:rgba(1,20,80,.55)}
   <section class="card hide" id="step3">
     <div class="filebar">
       <span class="fileinfo">📄 <strong id="curfile"></strong> <span id="curstats"></span></span>
-      <button class="ghost small" id="restart" title="Revenir à l'accueil pour déposer d'autres morceaux">↺ Changer de morceaux</button>
+      <span class="mine-actions"><button class="ghost small" id="reportBtn" title="Écrire à l'auteur de Musipart : nom mal reconnu, pages mélangées…">✉️ Signaler un problème</button>
+      <button class="ghost small" id="restart" title="Revenir à l'accueil pour déposer d'autres morceaux">↺ Changer de morceaux</button></span>
     </div>
     <h2><span class="num">3</span>Choisissez votre partie</h2>
     <div id="mine" class="mine-bar hide"></div>
@@ -182,6 +191,15 @@ dialog#retouch::backdrop{background:rgba(1,20,80,.55)}
   <div class="rt-foot"><button class="ghost" id="rtReset">Annuler les retouches</button><button id="rtOk">Valider</button></div>
 </dialog>
 
+<dialog id="apercu" aria-labelledby="apTitle">
+  <div class="help-head"><h2 id="apTitle">👁 Aperçu avant téléchargement</h2><button class="close" id="apClose" aria-label="Fermer">✕</button></div>
+  <div class="rt-body">
+    <p class="hint" id="apName"></p>
+    <div class="ap-pages" id="apPages"></div>
+  </div>
+  <div class="rt-foot"><button class="ghost" id="apEdit">✎ Retoucher</button><button id="apDl">⬇ Télécharger</button></div>
+</dialog>
+
 <dialog id="help" aria-labelledby="helpTitle">
   <div class="help-head">
     <img src="logo.png" alt="">
@@ -191,8 +209,8 @@ dialog#retouch::backdrop{background:rgba(1,20,80,.55)}
   <ol class="steps">
     <li><span class="si">📂</span><div><strong>Déposez un ou plusieurs PDF</strong><br>Un PDF par morceau, qui contient toutes les parties de l'orchestre, même scanné ou photographié. Glissez-les dans la zone prévue ou cliquez pour les choisir.</div></li>
     <li><span class="si">🔎</span><div><strong>Patientez pendant la lecture</strong><br>Musipart lit le haut de chaque page pour reconnaître le titre, le compositeur et le nom des instruments. Comptez environ une demi-minute pour 80 pages. Rien n'est envoyé sur Internet.</div></li>
-    <li><span class="si">🎷</span><div><strong>Trouvez votre partie</strong><br>Tapez votre instrument dans la recherche (« clarinette », « cor », « trompette »…) ou cliquez sur une famille : Bois, Saxophones, Cuivres, Percussions, Cordes. Cliquez sur l'aperçu d'une partie pour l'agrandir.</div></li>
-    <li><span class="si">⬇️</span><div><strong>Téléchargez</strong><br>« Télécharger » crée le PDF de votre partie, nommé « morceau - compositeur - partie.pdf ». Chaque morceau a aussi son bouton ZIP pour distribuer toutes ses parties.</div></li>
+    <li><span class="si">🎷</span><div><strong>Trouvez votre partie</strong><br>Tapez votre instrument dans la recherche (« clarinette », « cor », « trompette »…) ou cliquez sur une famille : Bois, Saxophones, Cuivres, Percussions, Cordes. Les noms sont traduits en français (« Cor 1 en fa ») ; le nom écrit sur la partition reste affiché dessous.</div></li>
+    <li><span class="si">⬇️</span><div><strong>Vérifiez puis téléchargez</strong><br>« 👁 Aperçu » montre toutes les pages de la partie, dans l'ordre. « Télécharger » crée le PDF de votre partie, nommé « morceau - compositeur - partie.pdf ». Chaque morceau a aussi son bouton ZIP pour distribuer toutes ses parties.</div></li>
   </ol>
   <div class="tips">
     <h3>⭐ Retenir mon instrument</h3>
@@ -207,6 +225,10 @@ dialog#retouch::backdrop{background:rgba(1,20,80,.55)}
     <p>Après une première utilisation, Musipart fonctionne même hors connexion. Pour l'avoir comme une appli : bouton « Installer » en haut (Chrome, Edge), « Fichier › Ajouter au Dock » (Safari sur Mac) ou « Partager › Sur l'écran d'accueil » (iPhone, iPad). Les mises à jour se font toutes seules dès que vous êtes connecté.</p>
   </div>
   <div class="tips">
+    <h3>✉️ Un problème ?</h3>
+    <p>Un nom mal reconnu, des pages mélangées, une partie manquante ? Le bouton « Signaler un problème » ouvre votre messagerie avec un message prêt à compléter. Il contient le nom du fichier, le nombre de parties trouvées et votre navigateur ; vous le relisez avant de l'envoyer. La partition elle-même n'est jamais jointe : ajoutez-la vous-même si vous le souhaitez.</p>
+  </div>
+  <div class="tips">
     <h3>💡 Astuces</h3>
     <ul>
       <li>Un nom <span class="hl">surligné en jaune</span> n'a pas été reconnu avec certitude : vérifiez-le avec l'aperçu.</li>
@@ -219,7 +241,7 @@ dialog#retouch::backdrop{background:rgba(1,20,80,.55)}
 </dialog>
 
 <footer>
-  Musipart · logiciel libre (MIT), 100 % local · <a href="#" id="helpFoot">Aide</a> · <a href="mentions-legales.html">Mentions légales et données</a> · <a href="https://github.com/ralba62/musipart" target="_blank" rel="noopener">Code source</a>
+  Musipart · logiciel libre (MIT), 100 % local · <a href="#" id="helpFoot">Aide</a> · <a href="mentions-legales.html">Mentions légales et données</a> · <a href="https://github.com/ralba62/musipart" target="_blank" rel="noopener">Code source</a> · <a href="#" class="report" id="reportFoot">✉️ Signaler un problème</a>
 </footer>
 
 <script src="lib/tesseract/tesseract.min.js"></script>
@@ -450,15 +472,18 @@ function showResults() {
 
 function partRow(pc, p) {
   const row = document.createElement('div');
-  const fam = family(p.name);
+  // Nom en français pour l'affichage et le fichier ; le nom lu sur la partition reste visible
+  if (p.orig === undefined) { p.orig = p.name; const fr = Musipart.frenchName(p.name); if (fr) p.name = fr; }
+  const fam = family(p.orig);
   row.className = 'part fam-' + fam.key + (p.unsure ? ' unsure' : '');
   row.dataset.fam = fam.key;
   row.innerHTML = `
     <img alt="En-tête de la page ${parseRange(p)[0]}" src="${pc.thumbs[parseRange(p)[0] - 1]}">
     <div class="name"><label><span class="ico">${fam.icon}</span> <span class="fam">${fam.label}</span><span class="badges"></span></label>
-      <div class="name-line"><input type="text"><button class="star" title="C'est mon instrument : le retenir pour la prochaine fois" aria-label="Retenir cet instrument">☆</button></div></div>
+      <div class="name-line"><input type="text"><button class="star" title="C'est mon instrument : le retenir pour la prochaine fois" aria-label="Retenir cet instrument">☆</button></div>
+      ${norm(p.orig) !== norm(p.name) ? `<div class="orig">Sur la partition : <b>${esc(p.orig)}</b></div>` : ''}</div>
     <div class="pages"><label>Pages</label><input type="text" value="${rangeOf(p)}"></div>
-    <div class="dl"><button class="dlb">Télécharger</button><button class="ghost small rtb" title="Rotation, contraste, format A4, pages à retirer">✎ Retoucher</button></div>`;
+    <div class="dl"><button class="dlb">Télécharger</button><button class="ghost small apb" title="Voir les pages de la partie avant de télécharger">👁 Aperçu</button><button class="ghost small rtb" title="Rotation, contraste, format A4, pages à retirer">✎ Retoucher</button></div>`;
   const [nameIn, pagesIn] = row.querySelectorAll('input');
   nameIn.value = p.name;
   if (p.unsure) row.querySelector('.name').insertAdjacentHTML('beforeend', '<div class="hint">Nom incertain, à vérifier</div>');
@@ -475,8 +500,9 @@ function partRow(pc, p) {
     b.disabled = false; b.textContent = 'Télécharger';
   });
   row.querySelector('.rtb').addEventListener('click', () => openRetouch(pc, p, row));
+  row.querySelector('.apb').addEventListener('click', () => openApercu(pc, p, row));
   row.querySelector('.star').addEventListener('click', () => {
-    setMine(getMine() === p.name ? '' : p.name);
+    setMine(row.classList.contains('mine') && getMine() ? '' : p.name);
   });
   row._p = p; row._pc = pc; p.row = row;
   updateBadges(p);
@@ -493,7 +519,7 @@ function updateBadges(p) {
 
 // ---------- Filtres ----------
 function buildChips() {
-  const present = new Set(pieces.flatMap(pc => pc.result.parts.map(p => family(p.name).key)));
+  const present = new Set(pieces.flatMap(pc => pc.result.parts.map(p => family(p.orig || p.name).key)));
   const box = $('#chips'); box.innerHTML = '';
   for (const f of [...FAMILIES, { key: 'other', icon: '🎵', label: 'Autre' }]) {
     if (!present.has(f.key)) continue;
@@ -516,7 +542,7 @@ function applyFilter() {
   for (const [fr, en] of Object.entries(SYNONYMS)) if (typed && fr.startsWith(typed)) { qs = qs.concat(en); break; }
   qs = qs.map(norm);
   document.querySelectorAll('.part').forEach(row => {
-    const name = norm(row._p.name);
+    const name = norm(row._p.name + ' ' + (row._p.orig || ''));
     const hide = (qs.length && !qs.some(q => name.includes(q))) || (!!famFilter && row.dataset.fam !== famFilter) || (onlyMine && !row.classList.contains('mine'));
     row.classList.toggle('hidden', hide);
   });
@@ -549,7 +575,7 @@ function matchScore(mine, name) {
 }
 function bestMatch(pc, mine) {
   let best = null, bs = 0;
-  for (const p of pc.result.parts) { const sc = matchScore(mine, p.name); if (sc > bs) { bs = sc; best = p; } }
+  for (const p of pc.result.parts) { const sc = Math.max(matchScore(mine, p.name), matchScore(mine, p.orig || '')); if (sc > bs) { bs = sc; best = p; } }
   return best;
 }
 function refreshMine() {
@@ -741,18 +767,75 @@ async function openRetouch(pc, p, row) {
     btn.addEventListener('click', () => { rtCtx.rot[n] = ((rtCtx.rot[n] || 0) + 90) % 360; apply(); });
     chk.addEventListener('change', () => { chk.checked ? rtCtx.keep.add(n) : rtCtx.keep.delete(n); apply(); });
     apply();
-    const v = pc.vpages[n - 1];
-    const page = await pc.pdf.getPage(v.src);
-    const vp = page.getViewport({ scale: (v.half ? 300 : 150) / page.getViewport({ scale: 1 }).width });
-    const full = document.createElement('canvas');
-    full.width = vp.width; full.height = vp.height;
-    await page.render({ canvasContext: full.getContext('2d'), canvas: full, viewport: vp }).promise;
-    const src = v.half ? halfCanvas(full, v.half) : full;
-    cv.width = src.width; cv.height = src.height;
-    cv.getContext('2d').drawImage(src, 0, 0);
+    await drawThumb(pc, n, cv, 150);
   }
 }
 $('#rtClose').addEventListener('click', () => rt.close());
+
+// Vignette d'une page (ou d'une demi-feuille) dans un canvas
+async function drawThumb(pc, n, cv, width) {
+  const v = pc.vpages[n - 1];
+  const page = await pc.pdf.getPage(v.src);
+  const vp = page.getViewport({ scale: (v.half ? 2 : 1) * width * 1.5 / page.getViewport({ scale: 1 }).width });
+  const full = document.createElement('canvas');
+  full.width = vp.width; full.height = vp.height;
+  const fc = full.getContext('2d');
+  fc.fillStyle = '#fff'; fc.fillRect(0, 0, full.width, full.height);
+  await page.render({ canvasContext: fc, canvas: full, viewport: vp }).promise;
+  const src = v.half ? halfCanvas(full, v.half) : full;
+  cv.width = src.width; cv.height = src.height;
+  cv.getContext('2d').drawImage(src, 0, 0);
+}
+
+// ---------- Aperçu avant téléchargement ----------
+const ap = $('#apercu');
+let apCtx = null;
+async function openApercu(pc, p, row) {
+  const pages = parseRange(p);
+  const token = apCtx = { pc, p, row };
+  $('#apName').textContent = `${fileName(pc, p)} · ${pages.length} page${pages.length > 1 ? 's' : ''}` +
+    ((p.contrast || p.a4) ? ' · retouches appliquées au téléchargement : ' + [p.contrast && 'contraste', p.a4 && 'format A4'].filter(Boolean).join(', ') : '');
+  const box = $('#apPages'); box.innerHTML = '';
+  ap.showModal();
+  for (let k = 0; k < pages.length; k++) {
+    const n = pages[k];
+    const cell = document.createElement('div');
+    cell.className = 'ap-page';
+    cell.innerHTML = `<div class="ap-img"><canvas></canvas></div>Page ${k + 1} sur ${pages.length}`;
+    box.appendChild(cell);
+    const cv = cell.querySelector('canvas');
+    const r = (p.rot && p.rot[n]) || 0;
+    if (r) cv.style.transform = `rotate(${r}deg) scale(${r % 180 ? 0.72 : 1})`;
+    if (apCtx !== token) return;
+    await drawThumb(pc, n, cv, 190);
+  }
+}
+$('#apClose').addEventListener('click', () => { apCtx = null; ap.close(); });
+ap.addEventListener('click', e => { if (e.target === ap) { apCtx = null; ap.close(); } });
+$('#apDl').addEventListener('click', async () => {
+  const b = $('#apDl'), { pc, p } = apCtx;
+  b.disabled = true; b.textContent = 'Création…';
+  try { const { name, bytes } = await buildPart(pc, p); download(bytes, name); }
+  catch (err) { alert(err.message || err); }
+  b.disabled = false; b.textContent = '⬇ Télécharger';
+});
+$('#apEdit').addEventListener('click', () => { const { pc, p, row } = apCtx; apCtx = null; ap.close(); openRetouch(pc, p, row); });
+
+// ---------- Signaler un problème (mail prérempli, envoyé par la messagerie de l'utilisateur) ----------
+const APP_VERSION = '2026-12-13-6';
+function reportProblem(e) {
+  if (e) e.preventDefault();
+  const lines = ['Bonjour,', '', 'Je signale un problème avec Musipart :', '', '(décrivez ici ce qui ne va pas : nom mal reconnu, pages mélangées, partie manquante…)', '', '', '--- Informations utiles (vous pouvez les effacer) ---'];
+  for (const pc of pieces) {
+    lines.push(`Fichier : ${pc.base}.pdf · ${pc.pdf.numPages} pages PDF · ${pc.result.parts.length} parties détectées`);
+    lines.push(`Titre lu : ${pc.result.title || '?'} · Compositeur lu : ${pc.result.composer || '?'}`);
+  }
+  if (!pieces.length) lines.push('Aucun fichier analysé.');
+  lines.push(`Version de Musipart : ${APP_VERSION}`, `Navigateur : ${navigator.userAgent}`);
+  location.href = 'mailto:rudy.alba@free.fr?subject=' + encodeURIComponent('Musipart : signaler un problème') + '&body=' + encodeURIComponent(lines.join('\n'));
+}
+$('#reportBtn').addEventListener('click', reportProblem);
+$('#reportFoot').addEventListener('click', reportProblem);
 $('#rtReset').addEventListener('click', () => {
   const { p, row } = rtCtx;
   p.rot = {}; p.contrast = false; p.a4 = false; delete p.range;
