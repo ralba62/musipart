@@ -3,60 +3,68 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a56e0">
 <title>Musipart – extraire sa partie d'un PDF de partitions</title>
 <meta name="description" content="Déposez le PDF de toutes les parties d'un morceau : Musipart détecte les instruments et crée le PDF de votre partie. Tout se passe dans votre navigateur.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d62b25'/%3E%3Cpath d='M26 14v26.5A7 7 0 1 0 30 47V24l16-4v14.5A7 7 0 1 0 50 41V10z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--text:#151b2b;--muted:#4b5467;--line:#e1e5ee;--brand:#d62b25;--accent:#c4231d;--accent-soft:#fdeceb;--ok:#16834a;--ok-soft:#e5f5ec;--warn:#8a5a00;--warn-soft:#fff4d6;--shadow:0 1px 2px rgba(21,27,43,.06),0 10px 30px rgba(21,27,43,.08)}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1118;--card:#171e29;--text:#eceef3;--muted:#a9b1bf;--line:#2a3241;--accent:#ff7d75;--accent-soft:#2b1917;--ok:#4cc883;--ok-soft:#14281e;--warn:#f0c35a;--warn-soft:#2a2412;--shadow:0 1px 2px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.4)}}
+:root{--bg:#f1f5fe;--card:#fff;--text:#0f1b3d;--muted:#5b6788;--line:#e3eafb;--brand:#0a56e0;--accent:#0a56e0;--accent-soft:#e8f0fe;--ok:#16834a;--ok-soft:#e5f5ec;--warn:#8a5a00;--warn-soft:#fff4d6;--grad:linear-gradient(90deg,#0a56e0,#8b3fe8)}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
-header{background:#151b2b;color:#fff;padding:28px 20px 30px}
+header{background:radial-gradient(600px 300px at 85% 10%,rgba(139,63,232,.55),transparent 70%),linear-gradient(135deg,#0124a9 0%,#0966f0 70%,#2b8cff 100%);color:#fff;padding:44px 20px 76px;clip-path:ellipse(120% 100% at 50% 0)}
 .wrap{max-width:920px;margin:0 auto;padding:0 20px}
 header .wrap{display:flex;gap:16px;align-items:center}
-header img{width:52px;height:52px}
-header h1{margin:0;font-size:1.7rem}
-header p{margin:2px 0 0;color:#c9cfdb}
-main{padding:28px 0 60px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:22px;margin-bottom:20px}
-.card h2{margin:0 0 12px;font-size:1.15rem}
-#drop{border:2px dashed var(--line);border-radius:12px;padding:36px 16px;text-align:center;cursor:pointer;transition:.15s}
-#drop:hover,#drop.over{border-color:var(--brand);background:var(--accent-soft)}
-#drop strong{font-size:1.1rem}
+header img{width:76px;height:76px;border-radius:20px;box-shadow:0 8px 24px rgba(0,20,80,.35)}
+header h1{margin:0;font-size:2.4rem;font-weight:800;letter-spacing:-.01em}
+header p{margin:2px 0 0;font-size:1.05rem;opacity:.95}
+main{padding:0 0 60px;margin-top:-44px}
+.card{background:var(--card);border-radius:22px;box-shadow:0 18px 50px rgba(10,50,150,.14);padding:24px;margin-bottom:22px}
+.card h2{margin:0 0 14px;font-size:1.3rem;font-weight:800}
+.card h2 .num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--grad);color:#fff;font-size:.95rem;margin-right:8px;vertical-align:2px}
+#drop{border:3px dashed #a9c3f7;border-radius:18px;background:#f6f9ff;padding:46px 16px;text-align:center;cursor:pointer;transition:.15s}
+#drop:hover,#drop.over{border-color:var(--brand);background:#e8f0fe;transform:scale(1.01)}
+#drop .big{font-size:2.6rem;line-height:1;margin-bottom:8px}
+#drop strong{font-size:1.3rem;color:var(--brand)}
 #drop .small{color:var(--muted);font-size:.92rem;margin-top:6px}
-.privacy{display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--ok);background:var(--ok-soft);border-radius:10px;padding:9px 12px;font-size:.93rem}
-button,.btn{font:inherit;border:0;border-radius:9px;padding:9px 15px;cursor:pointer;background:var(--brand);color:#fff;font-weight:600}
-button:hover{filter:brightness(1.08)}
-button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
-button:disabled{opacity:.5;cursor:default}
-.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0 6px}
-.bar>div{height:100%;width:0;background:var(--brand);transition:width .2s}
+.privacy{display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--ok);background:var(--ok-soft);border-radius:14px;padding:10px 14px;font-size:.93rem}
+button{font:inherit;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:var(--grad);color:#fff;font-weight:700;box-shadow:0 4px 14px rgba(10,86,224,.28);transition:.15s}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button.ghost{background:#fff;color:var(--brand);border:2px solid #cfdcfa;box-shadow:none}
+button:disabled{opacity:.55;cursor:default;transform:none}
+.bar{height:12px;border-radius:8px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.bar>div{height:100%;width:0;background:linear-gradient(90deg,#0a56e0,#8b3fe8,#22b96a,#f6a21e);transition:width .2s}
 #status{color:var(--muted);font-size:.95rem}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
 label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:3px}
-input[type=text],input[type=search]{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+input[type=text],input[type=search]{width:100%;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid #d6e0f7;background:#fff;color:var(--text)}
 input:focus{outline:2px solid var(--brand);outline-offset:-1px}
-.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 10px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 6px}
 .tools input{flex:1;min-width:200px}
-.part{display:grid;grid-template-columns:230px 1fr 110px auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.part img{width:230px;height:auto;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.chip{border:2px solid var(--fc);color:var(--fc);background:#fff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem;box-shadow:none}
+.chip.on{background:var(--fc);color:#fff}
+.part{display:grid;grid-template-columns:220px 1fr 100px auto;gap:12px;align-items:center;padding:12px 14px;margin:10px 0;border-radius:16px;background:#f7f9ff;border-left:6px solid var(--fc)}
+.fam-wood{--fc:#18a957}.fam-sax{--fc:#8b3fe8}.fam-brass{--fc:#ef9312}.fam-str{--fc:#0a56e0}.fam-perc{--fc:#e5484d}.fam-other{--fc:#5b6788}
+.part img{width:220px;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+.part .fam{font-weight:700;color:var(--fc);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
 .part .pages{text-align:center}
 .part .pages input{text-align:center}
 .part.unsure .name input{border-color:var(--warn);background:var(--warn-soft)}
 .hint{font-size:.82rem;color:var(--muted);margin-top:3px}
 .part.hidden{display:none}
-#preview{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:10;cursor:zoom-out}
-#preview img{max-width:94vw;max-height:94vh;background:#fff;border-radius:6px}
+#preview{position:fixed;inset:0;background:rgba(1,20,80,.75);display:none;align-items:center;justify-content:center;z-index:10;cursor:zoom-out}
+#preview img{max-width:94vw;max-height:94vh;background:#fff;border-radius:10px}
 footer{color:var(--muted);font-size:.88rem;text-align:center;padding:10px 20px 30px}
 footer a{color:var(--accent)}
 .hide{display:none}
-@media (max-width:720px){.fields{grid-template-columns:1fr}.part{grid-template-columns:1fr 90px}.part img{grid-column:1/-1;width:100%}.part .dl{grid-column:1/-1}}
+@media (max-width:720px){header h1{font-size:1.9rem}.fields{grid-template-columns:1fr}.part{grid-template-columns:1fr 90px}.part img{grid-column:1/-1;width:100%}.part .dl{grid-column:1/-1}.part .dl button{width:100%}}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d62b25'/%3E%3Cpath d='M26 14v26.5A7 7 0 1 0 30 47V24l16-4v14.5A7 7 0 1 0 50 41V10z' fill='%23fff'/%3E%3C/svg%3E">
+    <img alt="Logo Musipart" src="logo.png">
     <div>
       <h1>Musipart</h1>
       <p>Extrayez votre partie d'un PDF de partitions d'orchestre, en quelques secondes.</p>
@@ -66,8 +74,9 @@ footer a{color:var(--accent)}
 
 <main class="wrap">
   <section class="card" id="step1">
-    <h2>1. Déposez le PDF du morceau</h2>
+    <h2><span class="num">1</span>Déposez le PDF du morceau</h2>
     <div id="drop" tabindex="0" role="button">
+      <div class="big"><img src="logo.png" alt="" style="width:64px;height:64px;border-radius:16px"></div>
       <strong>Glissez le PDF ici</strong> ou cliquez pour le choisir
       <div class="small">Un PDF qui contient toutes les parties, même scanné.</div>
       <input type="file" id="file" accept="application/pdf,.pdf" hidden>
@@ -76,14 +85,14 @@ footer a{color:var(--accent)}
   </section>
 
   <section class="card hide" id="step2">
-    <h2>2. Détection des instruments</h2>
+    <h2><span class="num">2</span>Détection des instruments</h2>
     <div id="fname" class="hint"></div>
     <div class="bar"><div id="progress"></div></div>
     <div id="status">Préparation…</div>
   </section>
 
   <section class="card hide" id="step3">
-    <h2>3. Choisissez votre partie</h2>
+    <h2><span class="num">3</span>Choisissez votre partie</h2>
     <div class="fields">
       <div><label for="title">Nom du morceau</label><input type="text" id="title"></div>
       <div><label for="composer">Compositeur ou arrangeur</label><input type="text" id="composer"></div>
@@ -94,6 +103,7 @@ footer a{color:var(--accent)}
       <button class="ghost" id="zip">Tout télécharger (ZIP)</button>
       <button class="ghost" id="restart">Autre fichier</button>
     </div>
+    <div class="chips" id="chips"></div>
     <div id="parts"></div>
   </section>
 </main>
@@ -107,7 +117,7 @@ footer a{color:var(--accent)}
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="analyse.js?v=2"></script>
+<script src="analyse.js?v=3"></script>
 <script type="module">
 import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs';
@@ -203,10 +213,12 @@ function showParts() {
   box.innerHTML = '';
   result.parts.forEach((p, idx) => {
     const row = document.createElement('div');
-    row.className = 'part' + (p.unsure ? ' unsure' : '');
+    const fam = family(p.name);
+    row.className = 'part fam-' + fam.key + (p.unsure ? ' unsure' : '');
+    row.dataset.fam = fam.key;
     row.innerHTML = `
       <img alt="En-tête de la page ${p.start}" src="${thumbs[p.start - 1]}">
-      <div class="name"><label>Partie</label><input type="text" value=""></div>
+      <div class="name"><label><span class="ico">${fam.icon}</span> <span class="fam">${fam.label}</span></label><input type="text" value=""></div>
       <div class="pages"><label>Pages</label><input type="text" value="${p.start === p.end ? p.start : p.start + '-' + p.end}"></div>
       <div class="dl"><button>Télécharger</button></div>`;
     const [nameIn, pagesIn] = row.querySelectorAll('input');
@@ -227,18 +239,51 @@ function showParts() {
     row.dataset.idx = idx;
     box.appendChild(row);
   });
+  buildChips();
 }
+// Familles d'instruments : couleur, icône et filtre
+const FAMILIES = [
+  { key: 'perc', icon: '🥁', label: 'Percussions', re: /percussion|drum|timpani|cym|bells|mallet|xylo|glock|chimes|triangle|caisse|timbale/i },
+  { key: 'wood', icon: '🪈', label: 'Bois', re: /flute|flûte|piccolo|oboe|hautbois|bassoon|basson|clarinet|clarinette|cor anglais|english horn/i },
+  { key: 'sax', icon: '🎷', label: 'Saxophones', re: /sax/i },
+  { key: 'brass', icon: '🎺', label: 'Cuivres', re: /trumpet|trompette|cornet|horn|\bcor\b|trombone|tuba|euphonium|baritone|baryton|bugle/i },
+  { key: 'str', icon: '🎻', label: 'Cordes', re: /violin|violon|viola|alto\b(?!.*sax)|cello|violoncelle|string|contrebasse|\bbass\b|guitar|guitare|harp|harpe|piano/i },
+];
+function family(name) {
+  // Première famille citée dans le nom (« B♭ Clarinet/B♭ Trumpet » → Bois)
+  let best = null, pos = Infinity;
+  for (const f of FAMILIES) { const m = name.match(f.re); if (m && m.index < pos) { pos = m.index; best = f; } }
+  return best || { key: 'other', icon: '🎵', label: 'Autre' };
+}
+let famFilter = '';
+function buildChips() {
+  const present = new Set(result.parts.map(p => family(p.name).key));
+  const box = $('#chips'); box.innerHTML = '';
+  for (const f of [...FAMILIES, { key: 'other', icon: '🎵', label: 'Autre' }]) {
+    if (!present.has(f.key)) continue;
+    const b = document.createElement('button');
+    b.className = 'chip fam-' + f.key; b.textContent = f.icon + ' ' + f.label;
+    b.addEventListener('click', () => {
+      famFilter = famFilter === f.key ? '' : f.key;
+      box.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b && !!famFilter));
+      applyFilter();
+    });
+    box.appendChild(b);
+  }
+}
+
 $('#preview').addEventListener('click', () => { $('#preview').style.display = 'none'; });
 
-$('#filter').addEventListener('input', () => {
+$('#filter').addEventListener('input', applyFilter);
+function applyFilter() {
   let q = $('#filter').value.trim().toLowerCase();
   for (const [fr, en] of Object.entries(SYNONYMS)) if (q && fr.startsWith(q)) { q = en; break; }
   q = q.normalize('NFD').replace(/[̀-ͯ]/g, '');
   document.querySelectorAll('.part').forEach(row => {
     const name = result.parts[row.dataset.idx].name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    row.classList.toggle('hidden', !!q && !name.includes(q));
+    row.classList.toggle('hidden', (!!q && !name.includes(q)) || (!!famFilter && row.dataset.fam !== famFilter));
   });
-});
+}
 
 // « 19-22, 25 » → [19,20,21,22,25]
 function parseRange(p) {

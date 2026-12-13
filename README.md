@@ -1,3 +1,5 @@
+<p align="center"><img src="logo.png" alt="Logo Musipart" width="128"></p>
+
 <h1 align="center">Musipart</h1>
 
 <p align="center">
