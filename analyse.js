@@ -240,7 +240,42 @@
     return { title, composer, parts: out, pages: info };
   }
 
-  const api = { analyse, analysePage, cleanInstrument, consensus };
+
+  // ---------- Familles d'instruments ----------
+
+  const FAMILIES = [
+    { key: 'wood', icon: '🪈', label: 'Bois' },
+    { key: 'sax', icon: '🎷', label: 'Saxophones' },
+    { key: 'brass', icon: '🎺', label: 'Cuivres' },
+    { key: 'perc', icon: '🥁', label: 'Percussions' },
+    { key: 'str', icon: '🎻', label: 'Cordes' },
+  ];
+  const OTHER = { key: 'other', icon: '🎵', label: 'Autre' };
+  // Noms d'instruments (le nom principal, pas la tessiture : « Alto », « Bass », « Tenor » ne suffisent pas)
+  const NOUNS = [
+    ['perc', /percussion|drum|timpani|timbale|cym|bells|mallet|xylo|glock|chimes|triangle|caisse|batterie|vibraphone|marimba|tambourine|tambourin|claves|wood ?block|clochette|grosse caisse/],
+    ['wood', /flute|flûte|piccolo|oboe|hautbois|bassoon|basson|clarinet|clarinette|recorder|fl[uû]te/],
+    ['sax', /sax/],
+    ['brass', /trumpet|trompette|cornet|horn|\bcor\b|trombone|tuba|euphonium|baritone|baryton|bugle|flugel|sousaphone/],
+    ['str', /violin|violon|viola|cello|violoncelle|string|contrebasse|double bass|harp|harpe|guitar|guitare|piano|keyboard|clavier/],
+  ];
+  function family(name) {
+    // On regarde le premier instrument cité (« B♭ Clarinet/B♭ Trumpet » → Bois)
+    const seg = (name || '').toLowerCase().replace(/\(.*?\)/g, ' ').split('/')[0].trim();
+    let best = null, pos = -1;
+    if (/english horn|cor anglais/.test(seg)) best = 'wood';
+    else if (/sax/.test(seg)) best = 'sax';   // « Saxophone baryton », « Baritone Sax »
+    else for (const [k, re] of NOUNS) {
+      const r = new RegExp(re.source, 'g'); let m;
+      while ((m = r.exec(seg))) if (m.index > pos || (m.index === pos && !best)) { pos = m.index; best = k; }
+    }
+    if (!best && /\bbass\b|\bbasse\b/.test(seg)) best = /[be]♭|\b[be]b\b/.test(seg) ? 'brass' : 'str'; // « E♭ Bass » = tuba, « Bass » = contrebasse
+    if (!best && /^alto$/.test(seg)) best = 'str';
+    if (!best && /percussion/.test((name || '').toLowerCase())) best = 'perc';
+    return FAMILIES.find(f => f.key === best) || OTHER;
+  }
+
+  const api = { analyse, analysePage, cleanInstrument, consensus, family, FAMILIES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Musipart = api;
 })(typeof window !== 'undefined' ? window : globalThis);
