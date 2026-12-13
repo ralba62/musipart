@@ -4,7 +4,7 @@
  * Les pages sont toujours redemandées au réseau d'abord : les mises à jour arrivent toutes seules.
  * Aucune partition n'est jamais mise en cache ni envoyée : elles restent dans la page.
  */
-const VERSION = 'musipart-2026-12-13-2';
+const VERSION = 'musipart-2026-12-13-3';
 const SHELL = [
   './', 'index.html', 'analyse.js', 'mentions-legales.html', 'manifest.webmanifest',
   'logo.png', 'favicon.png', 'favicon.ico', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
