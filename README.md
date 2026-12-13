@@ -61,3 +61,10 @@ Le PDF est lu par votre navigateur et n'est envoyé nulle part. Toutes les bibli
 - `lib/` : PDF.js, Tesseract.js (moteur et dictionnaires français/anglais), pdf-lib, JSZip (versions dans `lib/VERSIONS.txt`).
 
 À chaque mise en ligne, changer `VERSION` dans `sw.js` pour que les appareils récupèrent la nouvelle version.
+
+## Licence
+
+- **Code** : licence MIT, © 2026 R. ALBA (voir [LICENSE](LICENSE)). Vous pouvez le réutiliser, le modifier et le redistribuer en gardant la mention de copyright.
+- **Textes de l'aide et logo** : licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), © 2026 R. ALBA. Réutilisation libre en citant l'auteur.
+- **Bibliothèques intégrées** (`lib/`) : chacune garde sa licence (Apache 2.0 pour PDF.js et Tesseract.js, MIT pour pdf-lib et JSZip), voir [lib/LICENSES.md](lib/LICENSES.md).
+
