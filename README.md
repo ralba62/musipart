@@ -1,0 +1,52 @@
+<h1 align="center">Musipart</h1>
+
+<p align="center">
+  <strong>Extrayez votre partie d'un PDF de partitions d'orchestre.</strong><br>
+  Application web, 100 % locale : votre fichier ne quitte jamais votre ordinateur.
+</p>
+
+<p align="center">
+  <a href="https://ralba62.github.io/musipart/"><strong>Ouvrir Musipart</strong></a>
+</p>
+
+---
+
+On reçoit souvent un seul PDF (souvent scanné) qui contient toutes les parties d'un morceau : piccolo, flûtes, clarinettes, cuivres, percussions… Musipart lit l'en-tête de chaque page, retrouve les instruments présents et crée le PDF de la partie que vous choisissez.
+
+- **Détection automatique** des instruments, du nom du morceau et du compositeur, même sur un scan (reconnaissance de texte dans le navigateur).
+- **Recherche en français** : tapez « clarinette », « cor » ou « hautbois » pour filtrer la liste.
+- **Nom de fichier clair** : `nom du morceau - compositeur - partie.pdf`, par exemple `A Christmas Festival - Leroy Anderson - 1st Bb Clarinet.pdf`.
+- **Tout l'orchestre d'un coup** : le bouton « Tout télécharger (ZIP) » crée un PDF par partie.
+- **Tout se corrige** : nom du morceau, compositeur, nom et pages de chaque partie avant le téléchargement.
+
+## Utilisation
+
+1. Ouvrez [ralba62.github.io/musipart](https://ralba62.github.io/musipart/).
+2. Glissez le PDF du morceau dans la zone prévue.
+3. Patientez pendant la lecture des pages (environ une minute pour 80 pages).
+4. Cliquez sur « Télécharger » à côté de votre partie.
+
+Une partie dont le nom est surligné en jaune n'a pas été reconnue avec certitude : vérifiez-la grâce à l'aperçu de l'en-tête (cliquez sur l'image pour l'agrandir).
+
+## Comment ça marche
+
+Pour chaque page, Musipart lit uniquement le haut de la page :
+
+- la **première page** d'une partie porte le grand titre du morceau, le nom de l'instrument à gauche et « By Compositeur » à droite ;
+- les **pages suivantes** portent un petit en-tête centré du type « 1st Clarinet - 2 ».
+
+Une nouvelle partie commence à chaque première page. Les pages qui suivent lui sont rattachées.
+
+## Confidentialité
+
+Le PDF est lu par votre navigateur et n'est envoyé nulle part. Les seules connexions servent à charger les bibliothèques au premier lancement :
+
+- [PDF.js](https://mozilla.github.io/pdf.js/) pour afficher les pages,
+- [Tesseract.js](https://tesseract.projectnaptha.com/) pour la reconnaissance de texte,
+- [pdf-lib](https://pdf-lib.js.org/) pour créer le PDF de la partie,
+- [JSZip](https://stuk.github.io/jszip/) pour l'archive ZIP.
+
+## Fichiers
+
+- `index.html` : l'application.
+- `analyse.js` : la détection des parties à partir du texte des en-têtes.
