@@ -44,6 +44,8 @@ Pour chaque page, Musipart lit uniquement le haut de la page :
 
 Une nouvelle partie commence à chaque première page. Les pages qui suivent lui sont rattachées.
 
+**Livrets scannés à plat** : quand une page en paysage contient deux pages côte à côte (feuille A3 pliée, bande blanche au milieu), Musipart la coupe en deux pages A4. Les en-têtes du type « 4 PICCOLO C » ou « PICCOLO C 3 » sont reconnus, les moitiés vides et les couvertures sont écartées, et les pages de chaque partie sont remises dans l'ordre de lecture (dans un livret, la dernière page est souvent scannée avant la première).
+
 ## Confidentialité
 
 Le PDF est lu par votre navigateur et n'est envoyé nulle part. Toutes les bibliothèques sont hébergées avec le site (dossier `lib/`), aucun autre service n'est contacté :

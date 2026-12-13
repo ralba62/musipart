@@ -212,7 +212,7 @@ dialog#retouch::backdrop{background:rgba(1,20,80,.55)}
       <li>Un nom <span class="hl">surligné en jaune</span> n'a pas été reconnu avec certitude : vérifiez-le avec l'aperçu.</li>
       <li>Tout se corrige avant de télécharger : nom du morceau, compositeur, nom de la partie et pages (par exemple « 19-22 » ou « 3, 5-7 »).</li>
       <li>Pour un scan, préférez des pages droites et bien éclairées : le nom de l'instrument est lu en haut de chaque page.</li>
-      <li>Musipart reconnaît les parties classiques (« 1st Flute », « 2nd Clarinet »…) et les arrangements flexibles (« Part 1 / Flute »).</li>
+      <li>Musipart reconnaît les parties classiques (« 1st Flute », « 2nd Clarinet »…), les arrangements flexibles (« Part 1 / Flute ») et les livrets scannés à plat (deux pages côte à côte sur une feuille A3) : chaque moitié devient une page A4, remise dans l'ordre de lecture.</li>
     </ul>
   </div>
   <p class="help-foot"><a href="mentions-legales.html">Mentions légales et données personnelles</a></p>
@@ -245,10 +245,10 @@ let famFilter = '', onlyMine = false;
 
 // Instruments : équivalents français → aide à la recherche
 const SYNONYMS = {
-  'clarinette': 'clarinet', 'flûte': 'flute', 'flute': 'flute', 'hautbois': 'oboe', 'basson': 'bassoon',
-  'saxophone': 'saxophone', 'sax': 'saxophone', 'cornet': 'cornet', 'trompette': 'trumpet', 'cor': 'horn',
+  'clarinette': 'clarinet', 'flûte': ['flute', 'fluit'], 'flute': ['flute', 'fluit'], 'hautbois': ['oboe', 'hobo'], 'basson': ['bassoon', 'fagot'],
+  'saxophone': 'saxo', 'sax': 'sax', 'cornet': 'cornet', 'trompette': ['trumpet', 'trompet'], 'cor': ['horn', 'hoorn'], 'bugle': ['bugel', 'flugel', 'flügel'],
   'trombone': 'trombone', 'tuba': 'tuba', 'euphonium': 'euphonium', 'baryton': 'baritone', 'contrebasse': 'bass',
-  'percussion': 'percussion', 'timbales': 'timpani', 'piccolo': 'piccolo', 'alto': 'alto', 'ténor': 'tenor', 'tenor': 'tenor',
+  'percussion': ['percussion', 'slagwerk'], 'timbales': ['timpani', 'timbales', 'pauken'], 'piccolo': 'piccolo', 'alto': 'alto', 'ténor': 'tenor', 'tenor': 'tenor',
   'claviers': 'mallet', 'clavier': 'mallet', 'batterie': 'drum', 'caisse claire': 'snare', 'violon': 'violin',
   'violoncelle': 'cello', 'basse': 'bass', 'petite flûte': 'piccolo', 'xylophone': 'mallet', 'glockenspiel': 'bells'
 };
@@ -286,10 +286,47 @@ async function ocrLines(worker, canvas, h) {
 }
 // L'en-tête lu au 1er passage suffit-il ? Sinon on relit une bande plus haute.
 function headerIsClear(r) {
+  if (r.kind === 'blank') return true;
+  if (r.kind === 'start' && r.people) return false;          // page de début d'un livret : lire plus bas
   if (r.kind === 'cont') return !!(r.name && /[A-Za-z]{3,}/.test(r.name));
   if (r.kind === 'start') return !!(r.label && /[A-Za-z]{3,}/.test(r.label) && r.person && r.title);
   return false;
 }
+
+// Lecture d'une page (ou d'une demi-feuille) : 1er passage rapide, 2e passage plus haut si besoin
+async function readPage(worker, canvas, quickH, extra) {
+  const pg = Object.assign({ width: canvas.width, height: quickH, lines: [] }, extra);
+  if (extra.half && inkRatio(canvas) < 0.005) pg.blank = true;     // demi-feuille vide ou couverture
+  else {
+    pg.lines = await ocrLines(worker, canvas, quickH);
+    if (!headerIsClear(Musipart.analysePage(pg))) Object.assign(pg, { height: canvas.height, lines: await ocrLines(worker, canvas, canvas.height) });
+  }
+  pg.thumb = canvas.toDataURL('image/jpeg', 0.7);
+  if (extra.maybeSpread) Object.assign(pg, { canvas, quickH });
+  return pg;
+}
+// Part d'encre (pixels foncés) dans une zone, sous l'en-tête
+function inkRatio(canvas, x0 = 0.06, x1 = 0.94) {
+  const y = Math.round(canvas.height * 0.3), w = Math.max(1, Math.round(canvas.width * (x1 - x0))), h = canvas.height - y;
+  const d = canvas.getContext('2d').getImageData(Math.round(canvas.width * x0), y, w, h).data;
+  let dark = 0;
+  for (let i = 0; i < d.length; i += 16) if (d[i] + d[i + 1] + d[i + 2] < 384) dark++;
+  return dark / (d.length / 16);
+}
+// Feuille double ? Une bande blanche au milieu entre deux pages imprimées. null = impossible à dire (feuille presque vide)
+function isSpread(canvas) {
+  const side = (inkRatio(canvas, 0.1, 0.4) + inkRatio(canvas, 0.6, 0.9)) / 2;
+  if (side < 0.005) return null;
+  return inkRatio(canvas, 0.47, 0.53) < side * 0.05;
+}
+function halfCanvas(canvas, half) {
+  const c = document.createElement('canvas');
+  c.width = Math.floor(canvas.width / 2); c.height = canvas.height;
+  c.getContext('2d').drawImage(canvas, half === 1 ? 0 : canvas.width - c.width, 0, c.width, c.height, 0, 0, c.width, c.height);
+  return c;
+}
+// Pages d'une partie telles qu'affichées (« 2-4, 1 » pour un livret)
+function rangeOf(p) { return p.range0 || (p.start === p.end ? String(p.start) : p.start + '-' + p.end); }
 
 async function start(files) {
   files = files.filter(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
@@ -312,7 +349,7 @@ async function start(files) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
       const n = pdf.numPages;
-      const pages = new Array(n), thumbs = new Array(n);
+      const perPage = new Array(n);   // pour chaque page du PDF : une ou deux pages lues (feuille A3 = 2 pages A4)
       let next = 1, done = 0;
       setProgress(0, n, `${label}lecture des pages… (0 sur ${n})`);
       await Promise.all(workers.slice(0, Math.min(workers.length, n)).map(async worker => {
@@ -320,7 +357,9 @@ async function start(files) {
           const i = next++;
           const page = await pdf.getPage(i);
           const v0 = page.getViewport({ scale: 1 });
-          const vp = page.getViewport({ scale: OCR_WIDTH / v0.width });
+          // Page en paysage sans rotation : peut-être une feuille A3 avec deux pages côte à côte
+          const land = v0.width > v0.height * 1.2 && !(page.rotate % 360);
+          const vp = page.getViewport({ scale: (land ? 2 : 1) * OCR_WIDTH / v0.width });
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(vp.width);
           canvas.height = Math.round(vp.height * HEADER_RATIO);
@@ -329,18 +368,36 @@ async function start(files) {
           await page.render({ canvasContext: ctx, canvas, viewport: vp }).promise;
           page.cleanup();
           const quickH = Math.round(vp.height * QUICK_RATIO);
-          let pg = { width: canvas.width, height: quickH, lines: await ocrLines(worker, canvas, quickH) };
-          if (!headerIsClear(Musipart.analysePage(pg)))
-            pg = { width: canvas.width, height: canvas.height, lines: await ocrLines(worker, canvas, canvas.height) };
-          pages[i - 1] = pg;
-          thumbs[i - 1] = canvas.toDataURL('image/jpeg', 0.7);
+          const spread = land ? isSpread(canvas) : false;
+          if (spread) {
+            const out = [];
+            for (const half of [1, 2]) out.push(await readPage(worker, halfCanvas(canvas, half), quickH, { half, sheet: i }));
+            perPage[i - 1] = out;
+          } else perPage[i - 1] = [await readPage(worker, canvas, quickH, land ? { maybeSpread: spread === null } : {})];
           done++;
           setProgress(done, n, `${label}lecture des pages… (${done} sur ${n})`);
         }
       }));
+      // Feuilles A3 : si la plupart des feuilles en paysage sont doubles, les autres le sont aussi (couverture, page vide)
+      const doubles = perPage.filter(x => x.length === 2).length;
+      if (doubles && doubles >= perPage.filter(x => x[0].maybeSpread || x.length === 2).length / 2) {
+        for (let k = 0; k < n; k++) {
+          const x = perPage[k];
+          if (x.length === 2 || !x[0].maybeSpread) continue;
+          const out = [];
+          for (const half of [1, 2]) out.push(await readPage(workers[0], halfCanvas(x[0].canvas, half), x[0].quickH, { half, sheet: k + 1 }));
+          perPage[k] = out;
+        }
+      }
+      const vpages = [], pages = [], thumbs = [];
+      perPage.forEach((x, k) => x.forEach(pg => {
+        vpages.push({ src: k + 1, half: pg.half || 0 });
+        thumbs.push(pg.thumb);
+        pages.push({ width: pg.width, height: pg.height, lines: pg.lines, half: pg.half, sheet: pg.sheet, blank: pg.blank });
+      }));
       const result = Musipart.analyse(pages);
       const base = file.name.replace(/\.pdf$/i, '');
-      pieces.push({ file, base, bytes, pdf, result, thumbs, title: result.title || base, composer: result.composer || '' });
+      pieces.push({ file, base, bytes, pdf, result, thumbs, vpages, title: result.title || base, composer: result.composer || '' });
     }
     window.__musipart = pieces.length === 1 ? pieces[0].result : pieces.map(p => p.result);
     window.__pieces = pieces;
@@ -368,7 +425,7 @@ function showResults() {
     card.innerHTML = `
       <div class="piece-head">
         <span class="piece-num">${pieces.length > 1 ? '🎼 Morceau ' + (pi + 1) : '🎼 Morceau'}</span>
-        <span class="hint">${esc(pc.base)}.pdf · ${pc.result.pages.length} pages · ${pc.result.parts.length} parties</span>
+        <span class="hint">${esc(pc.base)}.pdf · ${pc.result.spread ? `${pc.pdf.numPages} feuilles doubles, soit ${pc.result.pages.length} pages` : pc.result.pages.length + ' pages'} · ${pc.result.parts.length} parties</span>
       </div>
       <div class="fields">
         <div><label>Nom du morceau</label><input type="text" class="f-title"></div>
@@ -383,7 +440,7 @@ function showResults() {
     co.addEventListener('input', () => { pc.composer = co.value; });
     card.querySelector('.zip').addEventListener('click', e => zipPiece(pc, e.target));
     const list = card.querySelector('.parts');
-    pc.result.parts.forEach(p => list.appendChild(partRow(pc, p)));
+    pc.result.parts.forEach(p => { if (p.range && !p.range0) { p.range0 = p.range; delete p.range; } list.appendChild(partRow(pc, p)); });
     pc.el = card;
     box.appendChild(card);
   });
@@ -397,10 +454,10 @@ function partRow(pc, p) {
   row.className = 'part fam-' + fam.key + (p.unsure ? ' unsure' : '');
   row.dataset.fam = fam.key;
   row.innerHTML = `
-    <img alt="En-tête de la page ${p.start}" src="${pc.thumbs[p.start - 1]}">
+    <img alt="En-tête de la page ${parseRange(p)[0]}" src="${pc.thumbs[parseRange(p)[0] - 1]}">
     <div class="name"><label><span class="ico">${fam.icon}</span> <span class="fam">${fam.label}</span><span class="badges"></span></label>
       <div class="name-line"><input type="text"><button class="star" title="C'est mon instrument : le retenir pour la prochaine fois" aria-label="Retenir cet instrument">☆</button></div></div>
-    <div class="pages"><label>Pages</label><input type="text" value="${p.start === p.end ? p.start : p.start + '-' + p.end}"></div>
+    <div class="pages"><label>Pages</label><input type="text" value="${rangeOf(p)}"></div>
     <div class="dl"><button class="dlb">Télécharger</button><button class="ghost small rtb" title="Rotation, contraste, format A4, pages à retirer">✎ Retoucher</button></div>`;
   const [nameIn, pagesIn] = row.querySelectorAll('input');
   nameIn.value = p.name;
@@ -454,12 +511,13 @@ $('#preview').addEventListener('click', () => { $('#preview').style.display = 'n
 $('#filter').addEventListener('input', applyFilter);
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function applyFilter() {
-  let q = $('#filter').value.trim().toLowerCase();
-  for (const [fr, en] of Object.entries(SYNONYMS)) if (q && fr.startsWith(q)) { q = en; break; }
-  q = norm(q);
+  const typed = $('#filter').value.trim().toLowerCase();
+  let qs = typed ? [typed] : [];
+  for (const [fr, en] of Object.entries(SYNONYMS)) if (typed && fr.startsWith(typed)) { qs = qs.concat(en); break; }
+  qs = qs.map(norm);
   document.querySelectorAll('.part').forEach(row => {
     const name = norm(row._p.name);
-    const hide = (!!q && !name.includes(q)) || (!!famFilter && row.dataset.fam !== famFilter) || (onlyMine && !row.classList.contains('mine'));
+    const hide = (qs.length && !qs.some(q => name.includes(q))) || (!!famFilter && row.dataset.fam !== famFilter) || (onlyMine && !row.classList.contains('mine'));
     row.classList.toggle('hidden', hide);
   });
 }
@@ -533,7 +591,7 @@ function refreshMine() {
 // ---------- Création des PDF ----------
 // « 19-22, 25 » → [19,20,21,22,25]
 function parseRange(p) {
-  const txt = p.range !== undefined ? p.range : `${p.start}-${p.end}`;
+  const txt = p.range !== undefined ? p.range : rangeOf(p);
   const out = [];
   for (const chunk of txt.split(/[,;]/)) {
     const m = chunk.trim().match(/^(\d+)\s*(?:[-–à]\s*(\d+))?$/);
@@ -549,16 +607,35 @@ function fileName(pc, p) { return [pc.title, pc.composer, p.name].map(safe).filt
 const A4 = [595.28, 841.89];
 // Rendu d'une page en image (pour le contraste ou le format A4)
 async function rasterPage(pc, n, rot, contrast) {
-  const page = await pc.pdf.getPage(n);
-  const v0 = page.getViewport({ scale: 1, rotation: (page.rotate + rot) % 360 });
-  const scale = Math.min(200 / 72, 2600 / Math.max(v0.width, v0.height));
-  const vp = page.getViewport({ scale, rotation: (page.rotate + rot) % 360 });
-  const c = document.createElement('canvas');
+  const v = pc.vpages[n - 1];
+  const page = await pc.pdf.getPage(v.src);
+  const r0 = v.half ? 0 : (page.rotate + rot) % 360;
+  const v0 = page.getViewport({ scale: 1, rotation: r0 });
+  const pw = v.half ? v0.width / 2 : v0.width;
+  const scale = Math.min(200 / 72, 2600 / Math.max(pw, v0.height));
+  const vp = page.getViewport({ scale, rotation: r0 });
+  let c = document.createElement('canvas');
   c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-  const ctx = c.getContext('2d');
+  let ctx = c.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
   await page.render({ canvasContext: ctx, canvas: c, viewport: vp }).promise;
   page.cleanup();
+  let w = v0.width, h = v0.height;
+  if (v.half) {
+    // Demi-feuille, puis rotation éventuelle
+    const half = halfCanvas(c, v.half);
+    w = pw;
+    if (rot % 360) {
+      const q = rot % 180 !== 0;
+      const t = document.createElement('canvas');
+      t.width = q ? half.height : half.width; t.height = q ? half.width : half.height;
+      const tc = t.getContext('2d');
+      tc.translate(t.width / 2, t.height / 2); tc.rotate(rot * Math.PI / 180);
+      tc.drawImage(half, -half.width / 2, -half.height / 2);
+      c = t; if (q) [w, h] = [h, w];
+    } else c = half;
+    ctx = c.getContext('2d');
+  }
   if (contrast) {
     const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
     // Niveaux : le gris clair devient blanc, le gris foncé devient noir
@@ -571,19 +648,28 @@ async function rasterPage(pc, n, rot, contrast) {
     ctx.putImageData(img, 0, 0);
   }
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
-  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: v0.width, h: v0.height };
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h };
 }
 
 async function buildPart(pc, p) {
   const pages = parseRange(p);
-  const max = pc.result.pages.length;
+  const max = pc.vpages.length;
   if (!pages.length || pages.some(n => n < 1 || n > max)) throw new Error(`Pages invalides pour « ${p.name} » (le fichier a ${max} pages).`);
   if (!pc.src) pc.src = await PDFLib.PDFDocument.load(pc.bytes, { ignoreEncryption: true });
   const out = await PDFLib.PDFDocument.create();
   const rot = n => ((p.rot && p.rot[n]) || 0);
   if (!p.contrast && !p.a4) {
-    const copied = await out.copyPages(pc.src, pages.map(n => n - 1));
+    const copied = await out.copyPages(pc.src, pages.map(n => pc.vpages[n - 1].src - 1));
     copied.forEach((pg, i) => {
+      const half = pc.vpages[pages[i] - 1].half;
+      if (half) {   // demi-feuille : on recadre la page sur sa moitié
+        const b = pg.getMediaBox();
+        const x = b.x + (half === 2 ? b.width / 2 : 0);
+        pg.setMediaBox(x, b.y, b.width / 2, b.height);
+        pg.setCropBox(x, b.y, b.width / 2, b.height);
+        pg.setTrimBox(x, b.y, b.width / 2, b.height);
+        pg.setBleedBox(x, b.y, b.width / 2, b.height);
+      }
       const r = rot(pages[i]);
       if (r) pg.setRotation(PDFLib.degrees((pg.getRotation().angle + r) % 360));
       out.addPage(pg);
@@ -655,17 +741,22 @@ async function openRetouch(pc, p, row) {
     btn.addEventListener('click', () => { rtCtx.rot[n] = ((rtCtx.rot[n] || 0) + 90) % 360; apply(); });
     chk.addEventListener('change', () => { chk.checked ? rtCtx.keep.add(n) : rtCtx.keep.delete(n); apply(); });
     apply();
-    const page = await pc.pdf.getPage(n);
-    const vp = page.getViewport({ scale: 150 / page.getViewport({ scale: 1 }).width });
-    cv.width = vp.width; cv.height = vp.height;
-    await page.render({ canvasContext: cv.getContext('2d'), canvas: cv, viewport: vp }).promise;
+    const v = pc.vpages[n - 1];
+    const page = await pc.pdf.getPage(v.src);
+    const vp = page.getViewport({ scale: (v.half ? 300 : 150) / page.getViewport({ scale: 1 }).width });
+    const full = document.createElement('canvas');
+    full.width = vp.width; full.height = vp.height;
+    await page.render({ canvasContext: full.getContext('2d'), canvas: full, viewport: vp }).promise;
+    const src = v.half ? halfCanvas(full, v.half) : full;
+    cv.width = src.width; cv.height = src.height;
+    cv.getContext('2d').drawImage(src, 0, 0);
   }
 }
 $('#rtClose').addEventListener('click', () => rt.close());
 $('#rtReset').addEventListener('click', () => {
   const { p, row } = rtCtx;
   p.rot = {}; p.contrast = false; p.a4 = false; delete p.range;
-  row.querySelector('.pages input').value = p.start === p.end ? p.start : p.start + '-' + p.end;
+  row.querySelector('.pages input').value = rangeOf(p);
   updateBadges(p); rt.close();
 });
 $('#rtOk').addEventListener('click', () => {

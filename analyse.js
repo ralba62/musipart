@@ -99,6 +99,7 @@
   }
 
   function analysePage(p) {
+    if (p.half) return analysePageSpread(p);
     const res = { kind: 'unknown' };
     const lines = p.lines.filter(l => l.text && l.text.trim()).map(l => Object.assign({}, l, { text: l.text.trim() }))
       .sort((a, b) => a.y0 - b.y0);
@@ -178,7 +179,12 @@
     // Titre ou nom tout en capitales → « Un Titre Lisible »
     const small = new Set(['a', 'an', 'the', 'of', 'and', 'de', 'du', 'des', 'la', 'le', 'les', 'et']);
     if (s !== s.toUpperCase()) return s;
-    return s.toLowerCase().split(' ').map((w, i) => (i > 0 && small.has(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+    return s.toLowerCase().split(' ').map((w, i) => {
+      const m = w.match(/^([a-z]')(.+)$/);                     // « l'arbre » → « l'Arbre »
+      if (m) return (i > 0 ? m[1] : cap(m[1])) + cap(m[2]);
+      return (i > 0 && small.has(w)) ? w : cap(w);
+    }).join(' ');
   }
 
   function mostCommon(names) {
@@ -192,6 +198,7 @@
   function words(s) { return new Set(key(s).length ? cleanInstrument(s).toLowerCase().replace(/♭/g, 'b').split(/[^a-z0-9]+/).filter(w => w.length >= 3) : []); }
 
   function analyse(pages) {
+    if (pages.some(p => p.half)) return analyseSpread(pages);
     const info = pages.map(analysePage);
     const parts = [];
     let cur = null;
@@ -241,6 +248,211 @@
   }
 
 
+  // ---------- Livrets scannés : feuilles A3 coupées en deux pages A4 ----------
+  // En-têtes du type « 4 PICCOLO C » (page de gauche) ou « PICCOLO C 3 » (page de droite),
+  // 1re page avec grand titre centré, nom de la partie en dessous à gauche, compositeur à droite.
+
+  const RE_TEMPO = /moder|allegr|andant|lento|adagio|largo|presto|tempo|maestoso|vivace|\(\s*[J♩|]?\s*=|=\s*\d/i;
+  const RE_FLATTOK = /^[A-G]b$/;
+  function romanTok(t) { return /^[I1l|!i]{1,3}$/.test(t) ? 'I'.repeat(t.length) : null; }
+
+  // Nom de partie lu sur un en-tête → mots nettoyés (numéro de page et bruit retirés)
+  function spreadTokens(raw) {
+    let t = (raw || '').replace(/[“”"‘`~_©°•{}\[\]]/g, ' ').replace(/’/g, "'").replace(/\s*\+\s*/g, ' + ').replace(/\)(?=[A-Za-z])/g, ') ').trim().split(/\s+/).filter(Boolean);
+    t = t.map(w => romanTok(w) || w);
+    const junk = w => !/[A-Za-zÀ-ÿ0-9]/.test(w) || (/^[a-zà-ÿ]{1,2}[^A-Za-z]*$/.test(w) && !/^(ut|sib)$/.test(w));
+    let lead = false;
+    while (t.length && (/^\d{1,2}[.,;:]?$/.test(t[0]) || (junk(t[0]) && !RE_FLATTOK.test(t[0])))) { if (/\d/.test(t[0])) lead = true; t.shift(); }
+    for (;;) {
+      const w = t[t.length - 1];
+      if (w === undefined) break;
+      if (junk(w) || (!lead && /^\d{1,2}$/.test(w) && +w >= 2)) { t.pop(); continue; }
+      break;
+    }
+    return t.map(w => RE_FLATTOK.test(w) ? w[0] + '♭' : w);
+  }
+  function spreadKey(toks) { return toks.map(w => w.toLowerCase().replace(/♭/g, 'b').replace(/[^a-z0-9à-ÿ]/g, '')).filter(Boolean); }
+  function spreadDisplay(toks) {
+    return toks.map(w => {
+      if (/^I{1,3}$/.test(w) || /^[A-G]♭$/.test(w) || /^[A-Z]$/.test(w)) return w;
+      if (w === w.toUpperCase() && /[A-Z]{2,}/.test(w)) return w.replace(/[A-ZÀ-Ý]+/g, (m, i) => i === w.search(/[A-ZÀ-Ý]/) ? m[0] + m.slice(1).toLowerCase() : m.toLowerCase());
+      return w;
+    }).join(' ').replace(/\b1 \+ 11\b/, 'I + II');
+  }
+  function editDist(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  const isNum = w => /^(i{1,3}|\d+)$/.test(w);
+  // Deux noms lus sont-ils la même partie ? (numéros I/II/III comparés à part)
+  function sameName(a, b, ignoreNumbers) {
+    if (!a.length || !b.length || a.length !== b.length) return false;
+    return a.every((w, i) => {
+      const v = b[i];
+      if (w === v) return true;
+      if (isNum(w) || isNum(v)) return !!ignoreNumbers && isNum(w) && isNum(v);
+      return w.length >= 4 && editDist(w, v) <= (w.length >= 7 ? 2 : 1);
+    });
+  }
+  const upperRatio = t => { const l = t.match(/[A-Za-zÀ-ÿ]/g) || []; return l.length ? (t.match(/[A-ZÀ-Ý]/g) || []).length / l.length : 0; };
+
+  function analysePageSpread(p) {
+    if (p.blank) return { kind: 'blank' };
+    const W = p.width;
+    const lines = p.lines.filter(l => l.text && l.text.trim()).map(l => Object.assign({}, l, { text: l.text.trim() }))
+      .sort((a, b) => a.y0 - b.y0);
+    // En-tête de page de suite (nom de la partie tout en haut)
+    let head = null;
+    for (const l of lines) {
+      if (l.y0 > W * 0.2) break;
+      if (RE_TEMPO.test(l.text)) continue;
+      const toks = spreadTokens(l.text);
+      const firstWord = toks.find(w => !/^[A-G]♭$/.test(w));
+      if (!firstWord || !/^[A-ZÀ-Ý][A-ZÀ-Ý']{2,}/.test(firstWord)) continue;
+      if ((toks.join('').match(/[A-Za-zÀ-ÿ]/g) || []).length < 4) continue;
+      head = { line: l, toks }; break;
+    }
+    // Page de début : grand titre centré en capitales, au-dessus de tout le reste
+    let title = null;
+    for (const l of lines) {
+      if (l.y0 > W * 0.3 || !isCentered(l, W)) continue;
+      if (letterRatio(l.text) < 0.8 || upperRatio(l.text) < 0.8 || l.text.split(/\s+/).length < 2) continue;
+      if (!/[A-ZÀ-Ý]{5,}/.test(l.text)) continue;
+      if (!title || l.y1 - l.y0 > title.y1 - title.y0) title = l;
+    }
+    if (title && (!head || title.y0 < head.line.y0)) {
+      const res = { kind: 'start', title: title.text, people: [] };
+      const th = title.y1 - title.y0;
+      const cands = lines.filter(l => l.y0 > title.y1 - th * 0.3 && l.y0 < title.y1 + W * 0.12 && l.x0 < W * 0.3 &&
+        !RE_TEMPO.test(l.text) && /[A-Za-z]{3,}/.test(l.text));
+      const used = [];
+      if (cands[0]) {
+        used.push(cands[0]);
+        const h = cands[0].y1 - cands[0].y0;
+        const second = cands.find(o => o !== cands[0] && o.y0 > cands[0].y0 && o.y0 - cands[0].y1 < h * 1.6 && Math.abs(o.x0 - cands[0].x0) < W * 0.04);
+        if (second) used.push(second);
+      }
+      const toks = spreadTokens(used.map(l => l.text).join(' '));
+      if (toks.length && /[A-Za-z]{3,}/.test(toks.join(''))) { res.toks = toks; res.key = spreadKey(toks); res.name = spreadDisplay(toks); }
+      const labelWords = new Set((res.key || []));
+      for (const l of lines) {
+        if (l.y0 < title.y1 - th * 0.3 || used.includes(l) || l === title) continue;
+        for (const m of l.text.matchAll(/\b([A-ZÀ-Ý]{3,}(?:[ -][A-ZÀ-Ý]{3,}){1,2})\b/g)) {
+          if (m[1].split(/[ -]/).some(w => labelWords.has(w.toLowerCase()))) continue;
+          res.people.push(m[1]);
+        }
+      }
+      return res;
+    }
+    // Page de suite : nom de la partie en haut, avec le numéro de page avant ou après
+    if (head) return { kind: 'cont', toks: head.toks, key: spreadKey(head.toks), name: spreadDisplay(head.toks) };
+    return { kind: 'unknown' };
+  }
+
+  // « 3, 4, 5, 2, 1 » → « 3-5, 2, 1 »
+  function rangeText(list) {
+    const out = [];
+    for (let i = 0; i < list.length;) {
+      let j = i;
+      while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++;
+      out.push(j > i ? `${list[i]}-${list[j]}` : `${list[i]}`);
+      i = j + 1;
+    }
+    return out.join(', ');
+  }
+
+  function analyseSpread(pages) {
+    const info = pages.map(analysePage);
+    // Titre collé au nom de la partie par l'OCR (« ALT SAXOFOON LE CHANT DE L'ARBRE ») : c'est une page de début
+    const titles = info.filter(r => r.title).map(r => r.title.replace(/[’‘`]/g, "'").replace(/'\s+/g, "'"));
+    const titleWords = new Set(consensus(titles).toLowerCase().split(/[^a-zà-ÿ]+/).filter(w => w.length >= 4));
+    if (titleWords.size >= 2) info.forEach((r, i) => {
+      if (r.kind !== 'cont') return;
+      const k = r.key.map(w => w.replace(/^[a-z]'/, ''));
+      const at = k.findIndex(w => titleWords.has(w));
+      if (at < 0 || k.filter(w => titleWords.has(w)).length < 2) return;
+      const toks = r.toks.slice(0, at);
+      info[i] = { kind: 'start', people: [] };
+      if (toks.length) Object.assign(info[i], { toks, key: spreadKey(toks), name: spreadDisplay(toks) });
+    });
+    const sheets = [];
+    pages.forEach((p, i) => {
+      const s = sheets[sheets.length - 1];
+      if (s && s.id === p.sheet) s.items.push(i); else sheets.push({ id: p.sheet, items: [i] });
+    });
+    const parts = [];
+    let cur = null;
+    for (const s of sheets) {
+      const music = s.items.filter(i => info[i].kind !== 'blank');
+      if (!music.length) continue;                      // feuille vide ou couverture
+      const named = music.filter(i => info[i].kind === 'cont');
+      const hasStart = music.some(i => info[i].kind === 'start');
+      let join = false;
+      if (cur) {
+        // On compare les en-têtes des pages de suite (le nom sous le titre est souvent mal lu)
+        if (!cur.keys.length || !named.length) join = true;
+        else join = named.some(i => cur.keys.some(k => sameName(info[i].key, k)));
+        // La page de début qui manquait à la partie, malgré un I/II mal lu
+        if (!join && hasStart && !cur.hasStart && named.some(i => cur.keys.some(k => sameName(info[i].key, k, true)))) join = true;
+        if (hasStart && cur.hasStart) join = false;    // une seule page de début par partie
+      }
+      if (!join) { cur = { items: [], keys: [], hasStart: false }; parts.push(cur); }
+      for (const i of music) cur.items.push(i);
+      for (const i of named) cur.keys.push(info[i].key);
+      if (hasStart) cur.hasStart = true;
+    }
+
+    const out = parts.map(p => {
+      // Ordre du livret : pages avant la 1re page = fin de la partie (à l'envers), pages après = suite
+      const si = p.items.findIndex(i => info[i].kind === 'start');
+      const order = si < 0 ? p.items.slice() : [p.items[si], ...p.items.slice(si + 1), ...p.items.slice(0, si).reverse()];
+      const pool = p.items.filter(i => info[i].kind === 'cont');
+      const src = pool.length ? pool : p.items.filter(i => info[i].key);
+      let best = null, bc = 0;
+      for (const i of src) {
+        const same = src.filter(j => sameName(info[i].key, info[j].key));
+        const c = same.length + same.filter(j => info[j].name === info[i].name).length / 100;
+        if (c > bc) { bc = c; best = i; }
+      }
+      const list = order.map(i => i + 1);
+      const variants = [];
+      for (const i of p.items) if (info[i].key) {
+        const v = variants.find(x => x.key.join(' ') === info[i].key.join(' '));
+        if (v) v.n++; else variants.push({ key: info[i].key, name: info[i].name, n: 1 });
+      }
+      return {
+        key: best !== null ? info[best].key : null, votes: bc, variants,
+        name: best !== null ? info[best].name : 'Partie p. ' + Math.min(...list),
+        start: Math.min(...list), end: Math.max(...list), range: rangeText(list),
+        unsure: best === null || si < 0
+      };
+    });
+
+    // Deux parties du même nom (I lu II…) : l'une prend la variante qu'elle est seule à porter
+    const byName = new Map();
+    out.forEach(o => { const k = o.key ? o.key.join(' ') : ''; if (k) byName.set(k, (byName.get(k) || []).concat([o])); });
+    const taken = new Set(byName.keys());
+    for (const group of byName.values()) {
+      if (group.length < 2) continue;
+      group.sort((a, b) => b.votes - a.votes);
+      for (const o of group.slice(1)) {
+        const alt = o.variants.filter(v => !taken.has(v.key.join(' ')) && sameName(v.key, o.key, true)).sort((a, b) => b.n - a.n)[0];
+        if (alt) { o.name = alt.name; taken.add(alt.key.join(' ')); }
+      }
+    }
+    out.forEach(o => { delete o.key; delete o.votes; delete o.variants; });
+    const title = nice(consensus(titles));
+    const count = new Map();
+    for (const r of info) for (const n of r.people || []) count.set(n, (count.get(n) || 0) + 1);
+    let composer = '', cc = 0;
+    for (const [n, c] of count) if (c > cc) { composer = n; cc = c; }
+    if (cc < 2 && titles.length > 1) composer = '';
+    return { title, composer: nice(composer), parts: out, pages: info, spread: true };
+  }
+
   // ---------- Familles d'instruments ----------
 
   const FAMILIES = [
@@ -256,14 +468,16 @@
     ['perc', /percussion|drum|timpani|timbale|cym|bells|mallet|xylo|glock|chimes|triangle|caisse|batterie|vibraphone|marimba|tambourine|tambourin|claves|wood ?block|clochette|grosse caisse/],
     ['wood', /flute|flûte|piccolo|oboe|hautbois|bassoon|basson|clarinet|clarinette|recorder|fl[uû]te/],
     ['sax', /sax/],
-    ['brass', /trumpet|trompette|cornet|horn|\bcor\b|trombone|tuba|euphonium|baritone|baryton|bugle|flugel|sousaphone/],
+    ['brass', /trumpet|trompette|trompet|cornet|horn|hoorn|\bcor\b|trombone|posaune|tuba|euphonium|baritone|baryton|bariton|bugle|bugel|flugel|sousaphone/],
     ['str', /violin|violon|viola|cello|violoncelle|string|contrebasse|double bass|harp|harpe|guitar|guitare|piano|keyboard|clavier/],
   ];
   function family(name) {
     // On regarde le premier instrument cité (« B♭ Clarinet/B♭ Trumpet » → Bois)
     const seg = (name || '').toLowerCase().replace(/\(.*?\)/g, ' ').split('/')[0].trim();
     let best = null, pos = -1;
+    const full = (name || '').toLowerCase();
     if (/english horn|cor anglais/.test(seg)) best = 'wood';
+    else if (/\btuba\b|\b[be](♭|b)\s+bas(s|se)?\b/.test(full) && !/sax|clar/.test(seg)) best = 'brass';  // « B♭ Bas », « Basses (Tuba) »
     else if (/sax/.test(seg)) best = 'sax';   // « Saxophone baryton », « Baritone Sax »
     else for (const [k, re] of NOUNS) {
       const r = new RegExp(re.source, 'g'); let m;
