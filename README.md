@@ -20,13 +20,17 @@ On reçoit souvent un seul PDF (souvent scanné) qui contient toutes les parties
 - **Recherche en français** : tapez « clarinette », « cor » ou « hautbois » pour filtrer la liste.
 - **Nom de fichier clair** : `nom du morceau - compositeur - partie.pdf`, par exemple `A Christmas Festival - Leroy Anderson - 1st Bb Clarinet.pdf`.
 - **Tout l'orchestre d'un coup** : le bouton « Tout télécharger (ZIP) » crée un PDF par partie.
+- **Plusieurs morceaux d'un coup** : déposez plusieurs PDF, chaque morceau garde ses propres fichiers.
+- **Mon instrument** : un clic sur l'étoile ☆ retient votre instrument sur l'appareil (jamais automatiquement) ; ensuite, un bouton télécharge votre partie de chaque morceau.
+- **Retouches** : rotation de pages, pages à retirer, contraste renforcé, format A4.
+- **Hors ligne** : après une première visite, Musipart fonctionne sans Internet et peut s'installer comme une appli.
 - **Tout se corrige** : nom du morceau, compositeur, nom et pages de chaque partie avant le téléchargement.
 
 ## Utilisation
 
 1. Ouvrez [ralba62.github.io/musipart](https://ralba62.github.io/musipart/).
 2. Glissez le PDF du morceau dans la zone prévue.
-3. Patientez pendant la lecture des pages (environ une minute pour 80 pages).
+3. Patientez pendant la lecture des pages (environ une demi-minute pour 80 pages).
 4. Cliquez sur « Télécharger » à côté de votre partie.
 
 Une partie dont le nom est surligné en jaune n'a pas été reconnue avec certitude : vérifiez-la grâce à l'aperçu de l'en-tête (cliquez sur l'image pour l'agrandir).
@@ -42,7 +46,7 @@ Une nouvelle partie commence à chaque première page. Les pages qui suivent lui
 
 ## Confidentialité
 
-Le PDF est lu par votre navigateur et n'est envoyé nulle part. Les seules connexions servent à charger les bibliothèques au premier lancement :
+Le PDF est lu par votre navigateur et n'est envoyé nulle part. Toutes les bibliothèques sont hébergées avec le site (dossier `lib/`), aucun autre service n'est contacté :
 
 - [PDF.js](https://mozilla.github.io/pdf.js/) pour afficher les pages,
 - [Tesseract.js](https://tesseract.projectnaptha.com/) pour la reconnaissance de texte,
@@ -52,4 +56,8 @@ Le PDF est lu par votre navigateur et n'est envoyé nulle part. Les seules conne
 ## Fichiers
 
 - `index.html` : l'application.
-- `analyse.js` : la détection des parties à partir du texte des en-têtes.
+- `analyse.js` : la détection des parties à partir du texte des en-têtes, et les familles d'instruments.
+- `sw.js` et `manifest.webmanifest` : fonctionnement hors ligne et installation.
+- `lib/` : PDF.js, Tesseract.js (moteur et dictionnaires français/anglais), pdf-lib, JSZip (versions dans `lib/VERSIONS.txt`).
+
+À chaque mise en ligne, changer `VERSION` dans `sw.js` pour que les appareils récupèrent la nouvelle version.

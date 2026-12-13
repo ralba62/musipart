@@ -65,17 +65,21 @@ footer{color:var(--muted);font-size:.88rem;text-align:center;padding:0 20px 30px
     <p class="key">🔒 Vos partitions ne quittent jamais votre appareil. Musipart ne collecte aucune donnée personnelle.</p>
 
     <h3>Vos fichiers PDF</h3>
-    <p>Le PDF que vous déposez est lu directement par votre navigateur. La reconnaissance du texte, le découpage et la création des nouveaux PDF se font sur votre ordinateur, tablette ou téléphone. Aucun fichier n'est envoyé à un serveur, ni à l'éditeur du site, ni à un tiers. Quand vous fermez ou rechargez la page, tout est effacé de la mémoire du navigateur. Les PDF créés sont enregistrés uniquement dans votre dossier de téléchargements.</p>
+    <p>Le PDF que vous déposez est lu directement par votre navigateur. La reconnaissance du texte, le découpage et la création des nouveaux PDF se font sur votre ordinateur, tablette ou téléphone. Aucun fichier n'est envoyé à un serveur, ni à l'éditeur du site, ni à un tiers. Plusieurs PDF peuvent être traités en même temps, toujours sur votre appareil. Quand vous fermez ou rechargez la page, ils sont effacés de la mémoire du navigateur. Les PDF créés sont enregistrés uniquement dans votre dossier de téléchargements.</p>
 
     <h3>Ce qui n'existe pas sur Musipart</h3>
-    <p>Pas de compte à créer, pas de formulaire envoyé, pas de cookie, pas de publicité, pas de mesure d'audience, et rien n'est enregistré dans le stockage de votre navigateur. Aucun bandeau de consentement n'est donc nécessaire.</p>
+    <p>Pas de compte à créer, pas de formulaire envoyé, pas de cookie, pas de publicité, pas de mesure d'audience. Aucun bandeau de consentement n'est donc nécessaire.</p>
+
+    <h3>Ce qui est gardé sur votre appareil</h3>
+    <table>
+      <tr><th>Quoi</th><th>Quand</th><th>Pourquoi et comment l'effacer</th></tr>
+      <tr><td>Le nom de votre instrument (par exemple « 1st B♭ Clarinet »)</td><td>Seulement si vous cliquez sur l'étoile ☆ d'une partie</td><td>Retrouver votre partie dans les prochains morceaux. Il reste dans le stockage local de votre navigateur et n'est envoyé à personne. Bouton « Oublier », ou effacement des données du site dans le navigateur.</td></tr>
+      <tr><td>Les fichiers de l'application (pages, logo, outils de lecture des PDF et de reconnaissance du texte)</td><td>À la première visite</td><td>Faire fonctionner Musipart sans connexion. Ce cache ne contient jamais vos partitions. Il s'efface en même temps que les données du site.</td></tr>
+    </table>
+    <p>Ces enregistrements servent uniquement à faire fonctionner le service que vous demandez : ils ne nécessitent pas de consentement.</p>
 
     <h3>Connexions techniques</h3>
-    <table>
-      <tr><th>Service</th><th>Pourquoi</th><th>Ce qu'il reçoit</th></tr>
-      <tr><td>GitHub Pages (hébergeur)</td><td>Afficher le site</td><td>Comme tout hébergeur, votre adresse IP et la page demandée, pour la sécurité et le bon fonctionnement du service (<a href="https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">politique de confidentialité de GitHub</a>).</td></tr>
-      <tr><td>jsDelivr (réseau de diffusion)</td><td>Charger les outils de lecture de PDF et de reconnaissance de texte (PDF.js, Tesseract.js, pdf-lib, JSZip) et les dictionnaires français et anglais</td><td>Votre adresse IP et le nom de l'outil téléchargé. Jamais vos partitions. (<a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net" target="_blank" rel="noopener">politique de confidentialité de jsDelivr</a>).</td></tr>
-    </table>
+    <p>Tous les outils (PDF.js, Tesseract.js, pdf-lib, JSZip et les dictionnaires français et anglais) sont hébergés avec le site : Musipart ne contacte aucun autre service. Seul l'hébergeur voit passer les connexions : comme tout hébergeur, GitHub Pages enregistre l'adresse IP et la page demandée pour la sécurité et le bon fonctionnement du service (<a href="https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">politique de confidentialité de GitHub</a>). Une fois l'application en cache, vous pouvez l'utiliser sans connexion.</p>
 
     <h3>Vos droits</h3>
     <p>Comme Musipart ne conserve aucune donnée vous concernant, il n'y a rien à consulter, corriger ou effacer chez l'éditeur. Pour toute question, écrivez à <a href="mailto:rudy.alba@free.fr">rudy.alba@free.fr</a>. Vous pouvez aussi vous adresser à la <a href="https://www.cnil.fr" target="_blank" rel="noopener">CNIL</a>.</p>
@@ -89,6 +93,6 @@ footer{color:var(--muted);font-size:.88rem;text-align:center;padding:0 20px 30px
   </section>
 </main>
 
-<footer>Dernière mise à jour : 13 décembre 2026 · <a href="./">Retour à Musipart</a></footer>
+<footer>Dernière mise à jour : 13 décembre 2026 (version hors ligne) · <a href="./">Retour à Musipart</a></footer>
 </body>
 </html>

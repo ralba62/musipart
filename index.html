@@ -8,6 +8,7 @@
 <meta name="description" content="Déposez le PDF de toutes les parties d'un morceau : Musipart détecte les instruments et crée le PDF de votre partie. Tout se passe dans votre navigateur.">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#f1f5fe;--card:#fff;--text:#0f1b3d;--muted:#5b6788;--line:#e3eafb;--brand:#0a56e0;--accent:#0a56e0;--accent-soft:#e8f0fe;--ok:#16834a;--ok-soft:#e5f5ec;--warn:#8a5a00;--warn-soft:#fff4d6;--grad:linear-gradient(90deg,#0a56e0,#8b3fe8)}
 *{box-sizing:border-box}
@@ -76,9 +77,37 @@ dialog#help::backdrop{background:rgba(1,20,80,.55)}
 .steps .si{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:1.4rem;background:var(--accent-soft)}
 .steps li:nth-child(2) .si{background:#f0e8fd}.steps li:nth-child(3) .si{background:#e4f6ec}.steps li:nth-child(4) .si{background:#fdf0dc}
 .tips{margin:6px 22px;padding:12px 16px;background:#f7f9ff;border-radius:14px}
-.tips h3{margin:0 0 4px;font-size:1rem}.tips ul{margin:0;padding-left:20px;font-size:.93rem}
+.tips h3{margin:0 0 4px;font-size:1rem}.tips p{margin:0;font-size:.93rem}.tips+.tips{margin-top:8px}
+dialog#help{max-height:90vh}.tips ul{margin:0;padding-left:20px;font-size:.93rem}
 .hl{background:var(--warn-soft);padding:0 4px;border-radius:4px}
 .help-foot{padding:4px 22px 18px;font-size:.88rem}.help-foot a{color:var(--brand)}
+.helpbtn+.helpbtn{margin-left:8px}
+.piece-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.piece-num{font-weight:800;font-size:1.15rem}
+.piece-tools{display:flex;justify-content:flex-end;margin:10px 0 0}
+.name-line{display:flex;gap:6px}
+.star{background:#fff;color:#e0a800;border:1px solid #d6e0f7;box-shadow:none;padding:4px 10px;font-size:1.15rem;line-height:1}
+.part.mine{box-shadow:0 0 0 3px #f6c343 inset}
+.part.mine .star{background:#fff6d8}
+.dl{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.badge{background:#eef2ff;color:var(--brand);border-radius:6px;padding:0 6px;font-weight:600;text-transform:none;letter-spacing:0}
+.mine-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff6d8;border:1px solid #f6d98a;border-radius:14px;padding:10px 14px;margin:0 0 12px}
+.mine-actions{display:flex;gap:8px;flex-wrap:wrap}
+dialog#retouch{border:0;border-radius:22px;padding:0;max-width:820px;width:calc(100% - 32px);box-shadow:0 30px 80px rgba(1,20,80,.35);color:var(--text)}
+dialog#retouch::backdrop{background:rgba(1,20,80,.55)}
+.rt-body{padding:14px 22px;max-height:65vh;overflow:auto}
+.rt-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 10px}
+.opt{display:flex;gap:10px;align-items:flex-start;background:#f7f9ff;border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--text);font-size:.95rem}
+.opt input{margin-top:4px}
+.rt-pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.rt-page{background:#f7f9ff;border-radius:12px;padding:8px}
+.rt-page.off{opacity:.35}
+.rt-img{height:200px;display:grid;place-items:center;overflow:hidden}
+.rt-img canvas{max-width:150px;max-height:190px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.2);background:#fff}
+.rt-ctl{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:.9rem}
+.rt-ctl label{display:flex;gap:6px;align-items:center;margin:0;color:var(--text)}
+.rt-foot{display:flex;justify-content:flex-end;gap:10px;padding:12px 22px 18px;border-top:1px solid var(--line)}
+@media (max-width:720px){.rt-opts{grid-template-columns:1fr}}
 .hide{display:none}
 @media (max-width:720px){header h1{font-size:1.9rem}.fields{grid-template-columns:1fr}.part{grid-template-columns:1fr 90px}.part img{grid-column:1/-1;width:100%}.part .dl{grid-column:1/-1}.part .dl button{width:100%}}
 </style>
@@ -91,20 +120,21 @@ dialog#help::backdrop{background:rgba(1,20,80,.55)}
       <h1>Musipart</h1>
       <p>Extrayez votre partie d'un PDF de partitions d'orchestre, en quelques secondes.</p>
     </div>
+    <button class="helpbtn hide" id="installBtn" title="Installer Musipart sur cet appareil pour l'utiliser même sans Internet">📲 Installer</button>
     <button class="helpbtn" id="helpOpen" aria-haspopup="dialog">❓ Aide</button>
   </div>
 </header>
 
 <main class="wrap">
   <section class="card" id="step1">
-    <h2><span class="num">1</span>Déposez le PDF du morceau</h2>
+    <h2><span class="num">1</span>Déposez le ou les PDF</h2>
     <div id="drop" tabindex="0" role="button">
       <div class="big"><img src="logo.png" alt="" style="width:64px;height:64px;border-radius:16px"></div>
-      <strong>Glissez le PDF ici</strong> ou cliquez pour le choisir
-      <div class="small">Un PDF qui contient toutes les parties, même scanné.</div>
-      <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+      <strong>Glissez un ou plusieurs PDF ici</strong> ou cliquez pour les choisir
+      <div class="small">Un PDF par morceau, contenant toutes les parties, même scanné.</div>
+      <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
     </div>
-    <div class="privacy">🔒 Votre fichier reste sur votre appareil : la lecture et la reconnaissance du texte se font dans le navigateur, rien n'est envoyé sur Internet.</div>
+    <div class="privacy">🔒 Vos fichiers restent sur votre appareil : la lecture et la reconnaissance du texte se font dans le navigateur, rien n'est envoyé sur Internet.</div>
     <p class="first">Première fois ? <a href="#" id="helpLink">Découvrez comment ça marche en 4 étapes</a>.</p>
   </section>
 
@@ -118,24 +148,37 @@ dialog#help::backdrop{background:rgba(1,20,80,.55)}
   <section class="card hide" id="step3">
     <div class="filebar">
       <span class="fileinfo">📄 <strong id="curfile"></strong> <span id="curstats"></span></span>
-      <button class="ghost small" id="restart" title="Revenir à l'accueil pour déposer un autre morceau">↺ Changer de morceau</button>
+      <button class="ghost small" id="restart" title="Revenir à l'accueil pour déposer d'autres morceaux">↺ Changer de morceaux</button>
     </div>
     <h2><span class="num">3</span>Choisissez votre partie</h2>
-    <div class="fields">
-      <div><label for="title">Nom du morceau</label><input type="text" id="title"></div>
-      <div><label for="composer">Compositeur ou arrangeur</label><input type="text" id="composer"></div>
-    </div>
-    <div class="hint">Le fichier s'appellera « nom du morceau - compositeur - partie ». Vous pouvez corriger chaque champ, ainsi que les noms et les pages des parties.</div>
+    <div id="mine" class="mine-bar hide"></div>
     <div class="tools">
       <input type="search" id="filter" placeholder="Rechercher un instrument (ex. clarinette, flute, cor…)">
-      <button class="ghost" id="zip">Tout télécharger (ZIP)</button>
     </div>
     <div class="chips" id="chips"></div>
-    <div id="parts"></div>
   </section>
+  <div id="pieces"></div>
 </main>
 
 <div id="preview"><img alt="Aperçu"></div>
+
+<dialog id="retouch" aria-labelledby="rtTitle">
+  <div class="help-head">
+    <span style="font-size:1.6rem">✎</span>
+    <h2 id="rtTitle">Retoucher la partie</h2>
+    <button class="close" id="rtClose" aria-label="Fermer">✕</button>
+  </div>
+  <div class="rt-body">
+    <p class="hint" id="rtName"></p>
+    <div class="rt-opts">
+      <label class="opt"><input type="checkbox" id="rtContrast"> <span><strong>Renforcer le contraste</strong><br><small>Rend plus nets les scans pâles ou grisâtres.</small></span></label>
+      <label class="opt"><input type="checkbox" id="rtA4"> <span><strong>Mettre au format A4</strong><br><small>Pour imprimer sans marges coupées.</small></span></label>
+    </div>
+    <p class="hint">Cliquez sur ↻ pour tourner une page, décochez une page pour la retirer.</p>
+    <div class="rt-pages" id="rtPages"></div>
+  </div>
+  <div class="rt-foot"><button class="ghost" id="rtReset">Annuler les retouches</button><button id="rtOk">Valider</button></div>
+</dialog>
 
 <dialog id="help" aria-labelledby="helpTitle">
   <div class="help-head">
@@ -144,11 +187,23 @@ dialog#help::backdrop{background:rgba(1,20,80,.55)}
     <button class="close" id="helpClose" aria-label="Fermer">✕</button>
   </div>
   <ol class="steps">
-    <li><span class="si">📂</span><div><strong>Déposez le PDF du morceau</strong><br>Le fichier qui contient toutes les parties de l'orchestre, même scanné ou photographié. Glissez-le dans la zone prévue ou cliquez pour le choisir.</div></li>
-    <li><span class="si">🔎</span><div><strong>Patientez pendant la lecture</strong><br>Musipart lit le haut de chaque page pour reconnaître le titre, le compositeur et le nom des instruments. Comptez environ une minute pour 80 pages. Rien n'est envoyé sur Internet.</div></li>
+    <li><span class="si">📂</span><div><strong>Déposez un ou plusieurs PDF</strong><br>Un PDF par morceau, qui contient toutes les parties de l'orchestre, même scanné ou photographié. Glissez-les dans la zone prévue ou cliquez pour les choisir.</div></li>
+    <li><span class="si">🔎</span><div><strong>Patientez pendant la lecture</strong><br>Musipart lit le haut de chaque page pour reconnaître le titre, le compositeur et le nom des instruments. Comptez environ une demi-minute pour 80 pages. Rien n'est envoyé sur Internet.</div></li>
     <li><span class="si">🎷</span><div><strong>Trouvez votre partie</strong><br>Tapez votre instrument dans la recherche (« clarinette », « cor », « trompette »…) ou cliquez sur une famille : Bois, Saxophones, Cuivres, Percussions, Cordes. Cliquez sur l'aperçu d'une partie pour l'agrandir.</div></li>
-    <li><span class="si">⬇️</span><div><strong>Téléchargez</strong><br>« Télécharger » crée le PDF de votre partie, nommé « morceau - compositeur - partie.pdf ». « Tout télécharger (ZIP) » crée une partie par instrument, pratique pour distribuer à tout l'orchestre.</div></li>
+    <li><span class="si">⬇️</span><div><strong>Téléchargez</strong><br>« Télécharger » crée le PDF de votre partie, nommé « morceau - compositeur - partie.pdf ». Chaque morceau a aussi son bouton ZIP pour distribuer toutes ses parties.</div></li>
   </ol>
+  <div class="tips">
+    <h3>⭐ Retenir mon instrument</h3>
+    <p>Cliquez sur l'étoile ☆ à côté de votre partie : Musipart la retient sur cet appareil. La prochaine fois, votre partie sera surlignée dans chaque morceau, et un bouton téléchargera votre partie de chaque morceau d'un coup (un PDF par morceau). Le bouton « Oublier » efface ce choix. Rien n'est retenu si vous ne cliquez pas sur l'étoile.</p>
+  </div>
+  <div class="tips">
+    <h3>✎ Retouches</h3>
+    <p>Le bouton « Retoucher » d'une partie permet de tourner une page mal orientée, de retirer une page, de renforcer le contraste d'un scan pâle ou de mettre les pages au format A4 pour l'impression.</p>
+  </div>
+  <div class="tips">
+    <h3>📲 Utiliser sans Internet</h3>
+    <p>Après une première utilisation, Musipart fonctionne même hors connexion. Pour l'avoir comme une appli : bouton « Installer » en haut (Chrome, Edge), « Fichier › Ajouter au Dock » (Safari sur Mac) ou « Partager › Sur l'écran d'accueil » (iPhone, iPad). Les mises à jour se font toutes seules dès que vous êtes connecté.</p>
+  </div>
   <div class="tips">
     <h3>💡 Astuces</h3>
     <ul>
@@ -165,19 +220,26 @@ dialog#help::backdrop{background:rgba(1,20,80,.55)}
   Musipart · logiciel libre, 100 % local · <a href="#" id="helpFoot">Aide</a> · <a href="mentions-legales.html">Mentions légales et données</a> · <a href="https://github.com/ralba62/musipart">Code source</a>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="analyse.js?v=6"></script>
+<script src="lib/tesseract/tesseract.min.js"></script>
+<script src="lib/pdf-lib.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="analyse.js"></script>
 <script type="module">
-import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs';
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs';
+import * as pdfjsLib from './lib/pdfjs/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('lib/pdfjs/pdf.worker.min.mjs', location.href).href;
 
 const $ = s => document.querySelector(s);
-const HEADER_RATIO = 0.25;   // part haute de la page lue par l'OCR
-const OCR_WIDTH = 1200;      // largeur de rendu pour l'OCR (px)
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const QS = new URLSearchParams(location.search);   // réglages de test : ?w=1000&r=0.2&q=0.15&nw=6
+const HEADER_RATIO = +QS.get('r') || 0.25;   // bande haute lue par l'OCR (2e passage)
+const QUICK_RATIO = +QS.get('q') || 0.17;    // bande du 1er passage, plus rapide
+const OCR_WIDTH = +QS.get('w') || 1200;      // largeur de rendu pour l'OCR (px)
+const MAX_WORKERS = +QS.get('nw') || 6;
+const LIB = new URL('lib/', location.href).href;
+const STORE_KEY = 'musipart.instrument';
 
-let pdfBytes = null, result = null, thumbs = [], fileBase = '';
+let pieces = [];      // un objet par morceau : { file, base, bytes, pdf, result, thumbs, title, composer, el }
+let famFilter = '', onlyMine = false;
 
 // Instruments : équivalents français → aide à la recherche
 const SYNONYMS = {
@@ -188,118 +250,191 @@ const SYNONYMS = {
   'claviers': 'mallet', 'clavier': 'mallet', 'batterie': 'drum', 'caisse claire': 'snare', 'violon': 'violin',
   'violoncelle': 'cello', 'basse': 'bass', 'petite flûte': 'piccolo', 'xylophone': 'mallet', 'glockenspiel': 'bells'
 };
+const FAMILIES = Musipart.FAMILIES;
+const family = Musipart.family;
 
 function setProgress(done, total, msg) {
-  $('#progress').style.width = (100 * done / total).toFixed(1) + '%';
+  $('#progress').style.width = (100 * done / Math.max(total, 1)).toFixed(1) + '%';
   $('#status').textContent = msg;
 }
 
+// ---------- Dépôt des fichiers ----------
 const drop = $('#drop'), input = $('#file');
 drop.addEventListener('click', () => input.click());
 drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') input.click(); });
 drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) start(e.dataTransfer.files[0]); });
-input.addEventListener('change', () => { if (input.files[0]) start(input.files[0]); });
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); start([...e.dataTransfer.files]); });
+input.addEventListener('change', () => start([...input.files]));
 $('#restart').addEventListener('click', () => location.reload());
 
-async function start(file) {
-  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { alert('Choisissez un fichier PDF.'); return; }
-  fileBase = file.name.replace(/\.pdf$/i, '');
+// ---------- OCR ----------
+async function ocrLines(worker, canvas, h) {
+  let src = canvas;
+  if (h < canvas.height) {
+    src = document.createElement('canvas');
+    src.width = canvas.width; src.height = h;
+    src.getContext('2d').drawImage(canvas, 0, 0);
+  }
+  const { data } = await worker.recognize(src, {}, { blocks: true });
+  const lines = [];
+  for (const b of data.blocks || []) for (const p of b.paragraphs) for (const l of p.lines)
+    lines.push({ text: l.text.trim(), x0: l.bbox.x0, x1: l.bbox.x1, y0: l.bbox.y0, y1: l.bbox.y1 });
+  return lines;
+}
+// L'en-tête lu au 1er passage suffit-il ? Sinon on relit une bande plus haute.
+function headerIsClear(r) {
+  if (r.kind === 'cont') return !!(r.name && /[A-Za-z]{3,}/.test(r.name));
+  if (r.kind === 'start') return !!(r.label && /[A-Za-z]{3,}/.test(r.label) && r.person && r.title);
+  return false;
+}
+
+async function start(files) {
+  files = files.filter(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
+  if (!files.length) { alert('Choisissez un ou plusieurs fichiers PDF.'); return; }
+  files.sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }));
   $('#step1').classList.add('hide');
   $('#step2').classList.remove('hide');
-  $('#fname').textContent = file.name;
+  let workers = [];
   try {
-    pdfBytes = new Uint8Array(await file.arrayBuffer());
-    const pdf = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
-    const n = pdf.numPages;
-    setProgress(0, n, 'Chargement du moteur de reconnaissance de texte (la première fois, quelques secondes)…');
-    // Plusieurs moteurs OCR en parallèle pour aller plus vite (2 à 4 selon l'ordinateur).
-    const nWorkers = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, n));
-    const workers = await Promise.all(Array.from({ length: nWorkers }, () => Tesseract.createWorker(['eng', 'fra'], 1)));
-    const pages = new Array(n);
-    thumbs = new Array(n);
-    let next = 1, done = 0;
-    setProgress(0, n, `Lecture des pages… (0 sur ${n})`);
-    await Promise.all(workers.map(async worker => {
-      while (next <= n) {
-        const i = next++;
-        const page = await pdf.getPage(i);
-        const v0 = page.getViewport({ scale: 1 });
-        const vp = page.getViewport({ scale: OCR_WIDTH / v0.width });
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(vp.width);
-        canvas.height = Math.round(vp.height * HEADER_RATIO);
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, canvas, viewport: vp }).promise;
-        page.cleanup();
-        const { data } = await worker.recognize(canvas, {}, { blocks: true });
-        const lines = [];
-        for (const b of data.blocks || []) for (const p of b.paragraphs) for (const l of p.lines)
-          lines.push({ text: l.text.trim(), x0: l.bbox.x0, x1: l.bbox.x1, y0: l.bbox.y0, y1: l.bbox.y1 });
-        pages[i - 1] = { width: canvas.width, height: canvas.height, lines };
-        thumbs[i - 1] = canvas.toDataURL('image/jpeg', 0.7);
-        done++;
-        setProgress(done, n, `Lecture des pages… (${done} sur ${n})`);
-      }
-    }));
-    await Promise.all(workers.map(w => w.terminate()));
-    setProgress(n, n, 'Analyse terminée.');
-    result = Musipart.analyse(pages);
-    window.__musipart = result;
-    showParts();
+    setProgress(0, 1, 'Chargement du moteur de reconnaissance de texte…');
+    const nWorkers = Math.max(1, Math.min(MAX_WORKERS, (navigator.hardwareConcurrency || 2) - 1));
+    workers = await Promise.all(Array.from({ length: nWorkers }, () => Tesseract.createWorker(['eng', 'fra'], 1, {
+      workerPath: LIB + 'tesseract/worker.min.js', corePath: LIB + 'core', langPath: LIB + 'lang',
+      workerBlobURL: false, cacheMethod: 'none'
+    })));
+    for (let fi = 0; fi < files.length; fi++) {
+      const file = files[fi];
+      const label = files.length > 1 ? `Morceau ${fi + 1} sur ${files.length} : ` : '';
+      $('#fname').textContent = file.name;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+      const n = pdf.numPages;
+      const pages = new Array(n), thumbs = new Array(n);
+      let next = 1, done = 0;
+      setProgress(0, n, `${label}lecture des pages… (0 sur ${n})`);
+      await Promise.all(workers.slice(0, Math.min(workers.length, n)).map(async worker => {
+        while (next <= n) {
+          const i = next++;
+          const page = await pdf.getPage(i);
+          const v0 = page.getViewport({ scale: 1 });
+          const vp = page.getViewport({ scale: OCR_WIDTH / v0.width });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(vp.width);
+          canvas.height = Math.round(vp.height * HEADER_RATIO);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, canvas, viewport: vp }).promise;
+          page.cleanup();
+          const quickH = Math.round(vp.height * QUICK_RATIO);
+          let pg = { width: canvas.width, height: quickH, lines: await ocrLines(worker, canvas, quickH) };
+          if (!headerIsClear(Musipart.analysePage(pg)))
+            pg = { width: canvas.width, height: canvas.height, lines: await ocrLines(worker, canvas, canvas.height) };
+          pages[i - 1] = pg;
+          thumbs[i - 1] = canvas.toDataURL('image/jpeg', 0.7);
+          done++;
+          setProgress(done, n, `${label}lecture des pages… (${done} sur ${n})`);
+        }
+      }));
+      const result = Musipart.analyse(pages);
+      const base = file.name.replace(/\.pdf$/i, '');
+      pieces.push({ file, base, bytes, pdf, result, thumbs, title: result.title || base, composer: result.composer || '' });
+    }
+    window.__musipart = pieces.length === 1 ? pieces[0].result : pieces.map(p => p.result);
+    window.__pieces = pieces;
+    showResults();
   } catch (err) {
     console.error(err);
     $('#status').textContent = 'Impossible de lire ce fichier : ' + (err.message || err);
+  } finally {
+    workers.forEach(w => w.terminate());
   }
 }
 
-function showParts() {
+// ---------- Affichage ----------
+function showResults() {
   $('#step2').classList.add('hide');
   $('#step3').classList.remove('hide');
-  $('#curfile').textContent = fileBase + '.pdf';
-  $('#curstats').textContent = `· ${result.pages.length} pages · ${result.parts.length} parties détectées`;
-  $('#title').value = result.title || fileBase;
-  $('#composer').value = result.composer || '';
-  const box = $('#parts');
-  box.innerHTML = '';
-  result.parts.forEach((p, idx) => {
-    const row = document.createElement('div');
-    const fam = family(p.name);
-    row.className = 'part fam-' + fam.key + (p.unsure ? ' unsure' : '');
-    row.dataset.fam = fam.key;
-    row.innerHTML = `
-      <img alt="En-tête de la page ${p.start}" src="${thumbs[p.start - 1]}">
-      <div class="name"><label><span class="ico">${fam.icon}</span> <span class="fam">${fam.label}</span></label><input type="text" value=""></div>
-      <div class="pages"><label>Pages</label><input type="text" value="${p.start === p.end ? p.start : p.start + '-' + p.end}"></div>
-      <div class="dl"><button>Télécharger</button></div>`;
-    const [nameIn, pagesIn] = row.querySelectorAll('input');
-    nameIn.value = p.name;
-    if (p.unsure) row.querySelector('.name').insertAdjacentHTML('beforeend', '<div class="hint">Nom incertain, à vérifier</div>');
-    nameIn.addEventListener('input', () => { p.name = nameIn.value; });
-    pagesIn.addEventListener('input', () => { p.range = pagesIn.value; });
-    row.querySelector('img').addEventListener('click', () => {
-      $('#preview img').src = thumbs[(parseRange(p)[0] || p.start) - 1];
-      $('#preview').style.display = 'flex';
-    });
-    row.querySelector('button').addEventListener('click', async e => {
-      const b = e.target; b.disabled = true; b.textContent = 'Création…';
-      try { const { name, bytes } = await buildPart(p); download(bytes, name); }
-      catch (err) { alert(err.message || err); }
-      b.disabled = false; b.textContent = 'Télécharger';
-    });
-    row.dataset.idx = idx;
-    box.appendChild(row);
+  const nPages = pieces.reduce((a, p) => a + p.result.pages.length, 0);
+  const nParts = pieces.reduce((a, p) => a + p.result.parts.length, 0);
+  $('#curfile').textContent = pieces.length === 1 ? pieces[0].base + '.pdf' : `${pieces.length} morceaux`;
+  $('#curstats').textContent = `· ${nPages} pages · ${nParts} parties détectées`;
+  const box = $('#pieces'); box.innerHTML = '';
+  pieces.forEach((pc, pi) => {
+    const card = document.createElement('section');
+    card.className = 'card piece';
+    card.innerHTML = `
+      <div class="piece-head">
+        <span class="piece-num">${pieces.length > 1 ? '🎼 Morceau ' + (pi + 1) : '🎼 Morceau'}</span>
+        <span class="hint">${esc(pc.base)}.pdf · ${pc.result.pages.length} pages · ${pc.result.parts.length} parties</span>
+      </div>
+      <div class="fields">
+        <div><label>Nom du morceau</label><input type="text" class="f-title"></div>
+        <div><label>Compositeur ou arrangeur</label><input type="text" class="f-comp"></div>
+      </div>
+      <div class="hint">Le fichier s'appellera « nom du morceau - compositeur - partie ». Tout se corrige : champs, noms et pages des parties.</div>
+      <div class="piece-tools"><button class="ghost small zip">⬇ Toutes les parties de ce morceau (ZIP)</button></div>
+      <div class="parts"></div>`;
+    const ti = card.querySelector('.f-title'), co = card.querySelector('.f-comp');
+    ti.value = pc.title; co.value = pc.composer;
+    ti.addEventListener('input', () => { pc.title = ti.value; });
+    co.addEventListener('input', () => { pc.composer = co.value; });
+    card.querySelector('.zip').addEventListener('click', e => zipPiece(pc, e.target));
+    const list = card.querySelector('.parts');
+    pc.result.parts.forEach(p => list.appendChild(partRow(pc, p)));
+    pc.el = card;
+    box.appendChild(card);
   });
   buildChips();
+  refreshMine();
 }
-// Familles d'instruments : couleur, icône et filtre
-const FAMILIES = Musipart.FAMILIES;
-const family = Musipart.family;
-let famFilter = '';
+
+function partRow(pc, p) {
+  const row = document.createElement('div');
+  const fam = family(p.name);
+  row.className = 'part fam-' + fam.key + (p.unsure ? ' unsure' : '');
+  row.dataset.fam = fam.key;
+  row.innerHTML = `
+    <img alt="En-tête de la page ${p.start}" src="${pc.thumbs[p.start - 1]}">
+    <div class="name"><label><span class="ico">${fam.icon}</span> <span class="fam">${fam.label}</span><span class="badges"></span></label>
+      <div class="name-line"><input type="text"><button class="star" title="C'est mon instrument : le retenir pour la prochaine fois" aria-label="Retenir cet instrument">☆</button></div></div>
+    <div class="pages"><label>Pages</label><input type="text" value="${p.start === p.end ? p.start : p.start + '-' + p.end}"></div>
+    <div class="dl"><button class="dlb">Télécharger</button><button class="ghost small rtb" title="Rotation, contraste, format A4, pages à retirer">✎ Retoucher</button></div>`;
+  const [nameIn, pagesIn] = row.querySelectorAll('input');
+  nameIn.value = p.name;
+  if (p.unsure) row.querySelector('.name').insertAdjacentHTML('beforeend', '<div class="hint">Nom incertain, à vérifier</div>');
+  nameIn.addEventListener('input', () => { p.name = nameIn.value; });
+  pagesIn.addEventListener('input', () => { p.range = pagesIn.value; p.rot = {}; });
+  row.querySelector('img').addEventListener('click', () => {
+    $('#preview img').src = pc.thumbs[(parseRange(p)[0] || p.start) - 1];
+    $('#preview').style.display = 'flex';
+  });
+  row.querySelector('.dlb').addEventListener('click', async e => {
+    const b = e.target; b.disabled = true; b.textContent = 'Création…';
+    try { const { name, bytes } = await buildPart(pc, p); download(bytes, name); }
+    catch (err) { alert(err.message || err); }
+    b.disabled = false; b.textContent = 'Télécharger';
+  });
+  row.querySelector('.rtb').addEventListener('click', () => openRetouch(pc, p, row));
+  row.querySelector('.star').addEventListener('click', () => {
+    setMine(getMine() === p.name ? '' : p.name);
+  });
+  row._p = p; row._pc = pc; p.row = row;
+  updateBadges(p);
+  return row;
+}
+
+function updateBadges(p) {
+  const b = [];
+  if (p.rot && Object.values(p.rot).some(v => v % 360)) b.push('↻');
+  if (p.contrast) b.push('contraste');
+  if (p.a4) b.push('A4');
+  p.row.querySelector('.badges').innerHTML = b.length ? ' · <span class="badge">✎ ' + b.join(', ') + '</span>' : '';
+}
+
+// ---------- Filtres ----------
 function buildChips() {
-  const present = new Set(result.parts.map(p => family(p.name).key));
+  const present = new Set(pieces.flatMap(pc => pc.result.parts.map(p => family(p.name).key)));
   const box = $('#chips'); box.innerHTML = '';
   for (const f of [...FAMILIES, { key: 'other', icon: '🎵', label: 'Autre' }]) {
     if (!present.has(f.key)) continue;
@@ -313,20 +448,87 @@ function buildChips() {
     box.appendChild(b);
   }
 }
-
 $('#preview').addEventListener('click', () => { $('#preview').style.display = 'none'; });
-
 $('#filter').addEventListener('input', applyFilter);
+const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function applyFilter() {
   let q = $('#filter').value.trim().toLowerCase();
   for (const [fr, en] of Object.entries(SYNONYMS)) if (q && fr.startsWith(q)) { q = en; break; }
-  q = q.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  q = norm(q);
   document.querySelectorAll('.part').forEach(row => {
-    const name = result.parts[row.dataset.idx].name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    row.classList.toggle('hidden', (!!q && !name.includes(q)) || (!!famFilter && row.dataset.fam !== famFilter));
+    const name = norm(row._p.name);
+    const hide = (!!q && !name.includes(q)) || (!!famFilter && row.dataset.fam !== famFilter) || (onlyMine && !row.classList.contains('mine'));
+    row.classList.toggle('hidden', hide);
   });
 }
 
+// ---------- Mon instrument (mémorisé seulement si l'utilisateur clique sur ☆) ----------
+function getMine() { try { return localStorage.getItem(STORE_KEY) || ''; } catch { return ''; } }
+function setMine(name) {
+  try { name ? localStorage.setItem(STORE_KEY, name) : localStorage.removeItem(STORE_KEY); } catch { }
+  if (!name) onlyMine = false;
+  refreshMine();
+}
+const ORD = t => { const m = t.match(/\b([123])(?:st|nd|rd)\b|\(part(?:ie)? ([1-9])\)|\b([1-9])$/i); return m ? (m[1] || m[2] || m[3]) : ''; };
+const MODS = ['alto', 'tenor', 'bass', 'baritone', 'soprano', 'contralto', 'piccolo', 'b♭', 'e♭', 'f', 'c', 't.c.', 'b.c.', 'treble', 'snare', 'mallet'];
+function words(t) { return norm(t).replace(/\(.*?\)/g, ' ').split(/[^a-z0-9♭.]+/).filter(Boolean); }
+// Score de ressemblance entre l'instrument retenu et une partie (0 = aucun rapport)
+function matchScore(mine, name) {
+  if (!mine) return 0;
+  if (norm(mine) === norm(name)) return 100;
+  if (family(mine).key !== family(name).key) return 0;
+  const a = words(mine), b = words(name);
+  const nounsA = a.filter(w => w.length > 3 && !MODS.includes(w)), nounsB = new Set(b.filter(w => w.length > 3 && !MODS.includes(w)));
+  const common = nounsA.filter(w => nounsB.has(w)).length;
+  if (!common) return 0;
+  let s = 10 * common;
+  for (const m of MODS) { const inA = a.includes(m), inB = b.includes(m); if (inA && inB) s += 3; else if (inA !== inB && ['alto', 'tenor', 'bass', 'baritone', 'soprano', 'piccolo'].includes(m)) s -= 6; }
+  const oa = ORD(mine), ob = ORD(name);
+  if (oa && ob) s += oa === ob ? 4 : -4;
+  return s;
+}
+function bestMatch(pc, mine) {
+  let best = null, bs = 0;
+  for (const p of pc.result.parts) { const sc = matchScore(mine, p.name); if (sc > bs) { bs = sc; best = p; } }
+  return best;
+}
+function refreshMine() {
+  const mine = getMine();
+  const bar = $('#mine');
+  document.querySelectorAll('.part').forEach(r => { r.classList.remove('mine'); r.querySelector('.star').textContent = '☆'; });
+  if (!mine) { bar.classList.add('hide'); applyFilter(); return; }
+  const found = [];
+  for (const pc of pieces) {
+    const p = bestMatch(pc, mine);
+    if (p) { p.row.classList.add('mine'); p.row.querySelector('.star').textContent = '★'; found.push([pc, p]); }
+  }
+  bar.classList.remove('hide');
+  bar.innerHTML = `<span>⭐ Mon instrument : <strong>${esc(mine)}</strong>${found.length ? ` · trouvé dans ${found.length} morceau${found.length > 1 ? 'x' : ''} sur ${pieces.length}` : ' · pas trouvé ici'}</span>
+    <span class="mine-actions">
+      ${found.length ? `<button class="small" id="dlMine">⬇ Télécharger ${found.length > 1 ? 'ma partie de chaque morceau' : 'ma partie'}</button>
+      <button class="ghost small" id="onlyMine">${onlyMine ? 'Afficher toutes les parties' : 'Afficher seulement ma partie'}</button>` : ''}
+      <button class="ghost small" id="forget" title="Effacer l'instrument retenu sur cet appareil">Oublier</button>
+    </span>`;
+  $('#forget').addEventListener('click', () => setMine(''));
+  if (found.length) {
+    $('#onlyMine').addEventListener('click', () => { onlyMine = !onlyMine; refreshMine(); });
+    $('#dlMine').addEventListener('click', async e => {
+      const b = e.target; b.disabled = true;
+      try {
+        for (let i = 0; i < found.length; i++) {
+          b.textContent = `Création ${i + 1}/${found.length}…`;
+          const { name, bytes } = await buildPart(found[i][0], found[i][1]);
+          download(bytes, name);
+          await new Promise(r => setTimeout(r, 400));
+        }
+      } catch (err) { alert(err.message || err); }
+      b.disabled = false; b.textContent = found.length > 1 ? '⬇ Télécharger ma partie de chaque morceau' : '⬇ Télécharger ma partie';
+    });
+  }
+  applyFilter();
+}
+
+// ---------- Création des PDF ----------
 // « 19-22, 25 » → [19,20,21,22,25]
 function parseRange(p) {
   const txt = p.range !== undefined ? p.range : `${p.start}-${p.end}`;
@@ -339,26 +541,64 @@ function parseRange(p) {
   }
   return out;
 }
+function safe(s) { return s.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function fileName(pc, p) { return [pc.title, pc.composer, p.name].map(safe).filter(Boolean).join(' - ') + '.pdf'; }
 
-function safe(s) {
-  return s.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+const A4 = [595.28, 841.89];
+// Rendu d'une page en image (pour le contraste ou le format A4)
+async function rasterPage(pc, n, rot, contrast) {
+  const page = await pc.pdf.getPage(n);
+  const v0 = page.getViewport({ scale: 1, rotation: (page.rotate + rot) % 360 });
+  const scale = Math.min(200 / 72, 2600 / Math.max(v0.width, v0.height));
+  const vp = page.getViewport({ scale, rotation: (page.rotate + rot) % 360 });
+  const c = document.createElement('canvas');
+  c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, canvas: c, viewport: vp }).promise;
+  page.cleanup();
+  if (contrast) {
+    const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
+    // Niveaux : le gris clair devient blanc, le gris foncé devient noir
+    const lo = 60, hi = 200;
+    for (let i = 0; i < d.length; i += 4) {
+      const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      const v = g <= lo ? 0 : g >= hi ? 255 : Math.round(255 * Math.pow((g - lo) / (hi - lo), 1.4));
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), w: v0.width, h: v0.height };
 }
 
-function fileName(p) {
-  const parts = [$('#title').value, $('#composer').value, p.name].map(safe).filter(Boolean);
-  return parts.join(' - ') + '.pdf';
-}
-
-let srcDoc = null;
-async function buildPart(p) {
+async function buildPart(pc, p) {
   const pages = parseRange(p);
-  const max = result.pages.length;
+  const max = pc.result.pages.length;
   if (!pages.length || pages.some(n => n < 1 || n > max)) throw new Error(`Pages invalides pour « ${p.name} » (le fichier a ${max} pages).`);
-  if (!srcDoc) srcDoc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  if (!pc.src) pc.src = await PDFLib.PDFDocument.load(pc.bytes, { ignoreEncryption: true });
   const out = await PDFLib.PDFDocument.create();
-  const copied = await out.copyPages(srcDoc, pages.map(n => n - 1));
-  copied.forEach(pg => out.addPage(pg));
-  const name = fileName(p);
+  const rot = n => ((p.rot && p.rot[n]) || 0);
+  if (!p.contrast && !p.a4) {
+    const copied = await out.copyPages(pc.src, pages.map(n => n - 1));
+    copied.forEach((pg, i) => {
+      const r = rot(pages[i]);
+      if (r) pg.setRotation(PDFLib.degrees((pg.getRotation().angle + r) % 360));
+      out.addPage(pg);
+    });
+  } else {
+    for (const n of pages) {
+      const im = await rasterPage(pc, n, rot(n), p.contrast);
+      const jpg = await out.embedJpg(im.bytes);
+      let W = im.w, H = im.h;
+      if (p.a4) [W, H] = im.w > im.h ? [A4[1], A4[0]] : A4;
+      const pg = out.addPage([W, H]);
+      const k = Math.min(W / im.w, H / im.h);
+      const dw = im.w * k, dh = im.h * k;
+      pg.drawImage(jpg, { x: (W - dw) / 2, y: (H - dh) / 2, width: dw, height: dh });
+    }
+  }
+  const name = fileName(pc, p);
   out.setTitle(name.replace(/\.pdf$/, ''));
   out.setCreator('Musipart');
   return { name, bytes: await out.save() };
@@ -372,25 +612,73 @@ function download(bytes, name, type = 'application/pdf') {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-$('#zip').addEventListener('click', async () => {
-  const b = $('#zip'); b.disabled = true;
+async function zipPiece(pc, b) {
+  b.disabled = true;
+  const label = b.textContent;
   try {
-    const zip = new JSZip();
-    const used = new Set();
-    for (let i = 0; i < result.parts.length; i++) {
-      b.textContent = `Création ${i + 1}/${result.parts.length}…`;
-      let { name, bytes } = await buildPart(result.parts[i]);
+    const zip = new JSZip(), used = new Set();
+    const parts = pc.result.parts;
+    for (let i = 0; i < parts.length; i++) {
+      b.textContent = `Création ${i + 1}/${parts.length}…`;
+      let { name, bytes } = await buildPart(pc, parts[i]);
       while (used.has(name)) name = name.replace(/\.pdf$/, ' (2).pdf');
       used.add(name);
       zip.file(name, bytes);
     }
     const blob = await zip.generateAsync({ type: 'uint8array' });
-    download(blob, safe([$('#title').value, $('#composer').value].filter(Boolean).join(' - ') || 'parties') + '.zip', 'application/zip');
+    download(blob, safe([pc.title, pc.composer].filter(Boolean).join(' - ') || 'parties') + '.zip', 'application/zip');
   } catch (err) { alert(err.message || err); }
-  b.disabled = false; b.textContent = 'Tout télécharger (ZIP)';
+  b.disabled = false; b.textContent = label;
+}
+
+// ---------- Retouches ----------
+const rt = $('#retouch');
+let rtCtx = null;
+async function openRetouch(pc, p, row) {
+  const pages = parseRange(p);
+  rtCtx = { pc, p, row, pages, rot: Object.assign({}, p.rot || {}), keep: new Set(pages) };
+  $('#rtName').textContent = `${p.name} · ${pc.title}`;
+  $('#rtContrast').checked = !!p.contrast;
+  $('#rtA4').checked = !!p.a4;
+  const box = $('#rtPages'); box.innerHTML = '';
+  rt.showModal();
+  for (const n of pages) {
+    const cell = document.createElement('div');
+    cell.className = 'rt-page';
+    cell.innerHTML = `<div class="rt-img"><canvas></canvas></div>
+      <div class="rt-ctl"><label><input type="checkbox" checked> p. ${n}</label><button class="ghost small" title="Tourner d'un quart de tour">↻</button></div>`;
+    box.appendChild(cell);
+    const cv = cell.querySelector('canvas'), chk = cell.querySelector('input'), btn = cell.querySelector('button');
+    const apply = () => { cv.style.transform = `rotate(${rtCtx.rot[n] || 0}deg) scale(${(rtCtx.rot[n] || 0) % 180 ? 0.72 : 1})`; cell.classList.toggle('off', !chk.checked); };
+    btn.addEventListener('click', () => { rtCtx.rot[n] = ((rtCtx.rot[n] || 0) + 90) % 360; apply(); });
+    chk.addEventListener('change', () => { chk.checked ? rtCtx.keep.add(n) : rtCtx.keep.delete(n); apply(); });
+    apply();
+    const page = await pc.pdf.getPage(n);
+    const vp = page.getViewport({ scale: 150 / page.getViewport({ scale: 1 }).width });
+    cv.width = vp.width; cv.height = vp.height;
+    await page.render({ canvasContext: cv.getContext('2d'), canvas: cv, viewport: vp }).promise;
+  }
+}
+$('#rtClose').addEventListener('click', () => rt.close());
+$('#rtReset').addEventListener('click', () => {
+  const { p, row } = rtCtx;
+  p.rot = {}; p.contrast = false; p.a4 = false; delete p.range;
+  row.querySelector('.pages input').value = p.start === p.end ? p.start : p.start + '-' + p.end;
+  updateBadges(p); rt.close();
+});
+$('#rtOk').addEventListener('click', () => {
+  const { p, row, pages, rot, keep } = rtCtx;
+  const kept = pages.filter(n => keep.has(n));
+  if (!kept.length) { alert('Gardez au moins une page.'); return; }
+  p.rot = rot; p.contrast = $('#rtContrast').checked; p.a4 = $('#rtA4').checked;
+  if (kept.length !== pages.length) {
+    p.range = kept.join(', ');
+    row.querySelector('.pages input').value = p.range;
+  }
+  updateBadges(p); rt.close();
 });
 
-// Aide
+// ---------- Aide ----------
 const help = $('#help');
 const openHelp = e => { if (e) e.preventDefault(); help.showModal(); };
 $('#helpOpen').addEventListener('click', openHelp);
@@ -398,6 +686,15 @@ $('#helpLink').addEventListener('click', openHelp);
 $('#helpFoot').addEventListener('click', openHelp);
 $('#helpClose').addEventListener('click', () => help.close());
 help.addEventListener('click', e => { if (e.target === help) help.close(); });
+
+// ---------- Hors ligne et installation ----------
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js');
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#installBtn').classList.remove('hide'); });
+$('#installBtn').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#installBtn').classList.add('hide');
+});
 
 window.__buildPart = buildPart;
 </script>
