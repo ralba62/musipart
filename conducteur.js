@@ -250,8 +250,89 @@ function showParts() {
   });
 }
 
-// Mise en page A4 d'une partie
+// Mise en page « partie » : mesures replacées sur des lignes neuves
+function engrave(k) {
+  const W = WIDTH, H = Math.round(WIDTH * Math.SQRT2), M = 90;
+  for (const p of pages) if (p.staves.some(s => s.inst === k)) ink(p);
+  const { list, prefixes, header } = window.Gravure.measures(pages, k, parts.length, $('#marks').checked);
+  if (!list.length) return null;
+  const sp = ink(list[0].p).sp;
+  const Z = 12 / sp;                                  // taille de portée voulue sur la page
+  const preW = Math.max(...prefixes.map(q => q.xb - q.xa)) * Z;
+  const rows = window.Gravure.lines(list, (W - 2 * M - preW) / Z);
+  const cache = new Map();
+  const image = b => { if (!cache.has(b)) cache.set(b, toCanvas(b.data, b.w, b.h)); return cache.get(b); };
+  const sheets = []; let ctx, y;
+  const newSheet = () => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#000'; ctx.textAlign = 'center';
+    if (!sheets.length) {
+      ctx.font = 'bold 60px Georgia, serif'; ctx.fillText($('#title').value.toUpperCase(), W / 2, M + 40, W - 2 * M);
+      ctx.textAlign = 'left'; ctx.font = 'bold 28px Georgia, serif'; ctx.fillText(parts[k].name, M, M + 120, W - 2 * M);
+      for (const g of header) ctx.drawImage(image(g.band), g.x0, g.y0 - g.band.y, g.x1 - g.x0 + 1, g.h, W - M - (g.x1 - g.x0 + 1), M + 100, g.x1 - g.x0 + 1, g.h);
+      y = M + 150;
+    } else {
+      ctx.font = 'bold 26px Georgia, serif'; ctx.fillText(`${parts[k].name} – ${sheets.length + 1}`, W / 2, M);
+      y = M + 55;
+    }
+    sheets.push(c);
+  };
+  newSheet();
+  // « darken » : les bandes se superposent sans s'effacer
+  const put = (band, sx, sy, sw, sh, dx, dy, dw, dh) => {
+    ctx.globalCompositeOperation = 'darken';
+    ctx.drawImage(image(band), sx, sy - band.y, sw, sh, dx, dy, dw, dh);
+    ctx.globalCompositeOperation = 'source-over';
+  };
+  const above = 6, below = 6;                          // en interlignes
+  let keyFrom = 0;
+  rows.forEach((row, r) => {
+    const first = row.items[0].m;
+    // Si l'armure a changé (double barre) dans le système d'origine, on prend celle du système suivant
+    // (armure différente au système suivant et double barre avant cette ligne)
+    const next = prefixes[first.system + 1], now = prefixes[first.system];
+    const changed = next && Math.abs((next.xb - next.xa) - (now.xb - now.xa)) > 0.6 * sp &&
+      list.some(m => m.system === first.system && m.number < first.number && m.double);
+    keyFrom = changed && prefixes[first.system + 1] ? first.system + 1 : first.system;
+    const pre = prefixes[keyFrom];
+    const rowH = (4 + above + below) * 12;
+    if (y + rowH > H - M * 0.6) newSheet();
+    const top = y + above * 12;
+    const hi = above * sp, span = (4 + above + below) * sp;
+    const preTop = pre.s.top;
+    put(pre.band, pre.xa, preTop - hi, pre.xb - pre.xa, span, M, y, (pre.xb - pre.xa) * Z, span * Z);
+    let x = M + (pre.xb - pre.xa) * Z;
+    const room = W - M - x, natural = row.used * Z;
+    const stretch = r === rows.length - 1 && natural < room * 0.7 ? 1 : room / natural;
+    ctx.fillStyle = '#000'; ctx.textAlign = 'left';
+    if (r) { ctx.font = '20px Georgia, serif'; ctx.fillText(first.number, M - 30, top + 6); }
+    for (const it of row.items) {
+      const m = it.m, dw = it.w * Z * stretch;
+      if (it.count > 1) {                              // silence de plusieurs mesures
+        ctx.fillStyle = '#000';
+        for (let l = 0; l < 5; l++) ctx.fillRect(x, top + l * 12, dw, 1.5);
+        ctx.fillRect(x + 18, top + 18, dw - 36, 12);
+        ctx.fillRect(x + 18, top + 8, 3, 32); ctx.fillRect(x + dw - 21, top + 8, 3, 32);
+        ctx.fillRect(x + dw - 2, top, 2, 49);
+        ctx.textAlign = 'center'; ctx.font = 'bold 34px Georgia, serif'; ctx.fillText(it.count, x + dw / 2, top - 8);
+        ctx.textAlign = 'left';
+      } else put(m.band, m.xa, m.top - hi, m.xb - m.xa, span, x, y, dw + 0.6, span * Z);
+      for (const g of m.marks || []) {
+        const gx = Math.max(M, Math.min(W - M - (g.x1 - g.x0) * Z, x + g.dx * Z));
+        put(g.band, g.x0, g.y0, g.x1 - g.x0 + 1, g.h, gx, top + g.dy * Z, (g.x1 - g.x0 + 1) * Z, g.h * Z);
+      }
+      x += dw;
+    }
+    y += rowH + 8;
+  });
+  return sheets;
+}
+
+// Mise en page « comme le conducteur » : une ligne par système
 function layout(k) {
+  if ($('#engrave').checked) { const s = engrave(k); if (s) return s; }
   const W = WIDTH, H = Math.round(WIDTH * Math.SQRT2), M = 70;
   const marks = $('#marks').checked;
   const rows = [];
