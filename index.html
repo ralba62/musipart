@@ -369,7 +369,7 @@ async function start(files) {
       const label = files.length > 1 ? `Morceau ${fi + 1} sur ${files.length} : ` : '';
       $('#fname').textContent = file.name;
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+      const pdf = await pdfjsLib.getDocument({ data: bytes.slice(), wasmUrl: new URL('lib/pdfjs/wasm/', location.href).href }).promise;
       const n = pdf.numPages;
       const perPage = new Array(n);   // pour chaque page du PDF : une ou deux pages lues (feuille A3 = 2 pages A4)
       let next = 1, done = 0;
