@@ -145,6 +145,7 @@ dialog#apercu::backdrop{background:rgba(1,20,80,.55)}
       <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
     </div>
     <div class="privacy">🔒 Vos fichiers restent sur votre appareil : la lecture et la reconnaissance du texte se font dans le navigateur, rien n'est envoyé sur Internet.</div>
+    <p class="first">Vous avez un conducteur d'orchestre ? <a href="conducteur.html">Extrayez les parties depuis le conducteur</a>.</p>
     <p class="first">Première fois ? <a href="#" id="helpLink">Découvrez comment ça marche en 4 étapes</a>.</p>
   </section>
 
@@ -822,7 +823,7 @@ $('#apDl').addEventListener('click', async () => {
 $('#apEdit').addEventListener('click', () => { const { pc, p, row } = apCtx; apCtx = null; ap.close(); openRetouch(pc, p, row); });
 
 // ---------- Signaler un problème (mail prérempli, envoyé par la messagerie de l'utilisateur) ----------
-const APP_VERSION = '2026-12-13-6';
+const APP_VERSION = '2026-12-16-1';
 function reportProblem(e) {
   if (e) e.preventDefault();
   const lines = ['Bonjour,', '', 'Je signale un problème avec Musipart :', '', '(décrivez ici ce qui ne va pas : nom mal reconnu, pages mélangées, partie manquante…)', '', '', '--- Informations utiles (vous pouvez les effacer) ---'];

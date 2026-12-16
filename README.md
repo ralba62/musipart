@@ -29,6 +29,12 @@ On reçoit souvent un seul PDF (souvent scanné) qui contient toutes les parties
 - **Hors ligne** : après une première visite, Musipart fonctionne sans Internet et peut s'installer comme une appli.
 - **Tout se corrige** : nom du morceau, compositeur, nom et pages de chaque partie avant le téléchargement.
 
+## Mode conducteur
+
+La page `conducteur.html` part d'un conducteur d'orchestre (même scanné) : elle redresse les pages, repère les portées, lit les noms d'instruments sur la première page, puis recolle la portée de chaque instrument sur des pages A4. Le découpage se vérifie et se corrige avant le téléchargement.
+
+Limites : pas de transposition (un conducteur en sons réels donne des parties en sons réels), les portées de percussion à une seule ligne ne sont pas détectées, et les portées masquées obligent à attribuer les instruments à la main sur les pages concernées.
+
 ## Utilisation
 
 1. Ouvrez [ralba62.github.io/musipart](https://ralba62.github.io/musipart/).
