@@ -167,6 +167,7 @@ dialog#apercu::backdrop{background:rgba(1,20,80,.55)}
   <section class="card hide" id="stepParts">
     <h2><span class="num">4</span>Téléchargez les parties</h2>
     <div class="fields"><div><label for="title">Nom du morceau</label><input type="text" id="title"></div></div>
+    <label class="opt"><input type="checkbox" id="engrave" checked> <span>Mise en page « partie séparée » (lignes refaites, mesures de silence regroupées). Décochez pour garder les lignes du conducteur.</span></label>
     <label class="opt"><input type="checkbox" id="marks" checked> <span>Recopier les tempos, repères et numéros de mesure</span></label>
     <div id="parts"></div>
     <p><button id="zip">⬇ Toutes les parties (ZIP)</button></p>
@@ -179,6 +180,7 @@ dialog#apercu::backdrop{background:rgba(1,20,80,.55)}
 <script src="lib/jszip.min.js"></script>
 <script src="analyse.js"></script>
 <script src="conducteur-moteur.js"></script>
+<script src="conducteur-gravure.js"></script>
 <script type="module" src="conducteur.js"></script>
 </body>
 </html>
