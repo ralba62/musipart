@@ -119,15 +119,17 @@
   function analyseInk(b, w, h, staves) {
     const sp = spacing(staves);
     const starts = staves.map(s => staffStart(b, w, s));
-    // Le bord gauche du système est le long trait vertical qui relie les portées
-    const med = staves.length ? median(starts) : 0;
-    let x0 = med;
+    // Le bord gauche du système : près du début des portées les plus à gauche, le long trait vertical qui les relie
+    const sorted = [...starts].sort((p, q) => p - q);
+    const anchor = sorted.length ? sorted[Math.min(1, sorted.length - 1)] : 0;
+    let x0 = anchor;
     if (staves.length > 1) {
       const y0 = staves[0].top, y1 = staves[staves.length - 1].bot;
-      for (let x = Math.max(1, Math.round(med - 12 * sp)); x < med + 2 * sp; x++) {
+      let best = 0.4;
+      for (let x = Math.max(1, Math.round(anchor - 4 * sp)); x < anchor + 4 * sp; x++) {
         let n = 0;
         for (let y = y0; y <= y1; y++) if (b[y * w + x - 1] || b[y * w + x] || b[y * w + x + 1]) n++;
-        if (n > 0.6 * (y1 - y0)) { x0 = x; break; }
+        if (n / (y1 - y0 + 1) > best) { best = n / (y1 - y0 + 1); x0 = x; }
       }
     }
     const left = Math.max(0, Math.round(x0 - 0.6 * sp));
@@ -177,6 +179,46 @@
       }
       front = next;
     }
+    // Les petits signes (accents, points, tirets) vont à la portée dont les notes sont les plus proches :
+    // on part de toute l'encre déjà attribuée et on s'élargit pas à pas à travers le blanc
+    const small = c => c && !c.touches && c.x1 - c.x0 < 2.2 * sp && c.y1 - c.y0 < 1.3 * sp;
+    const near = new Int16Array(w * h).fill(-1);
+    let wave = [];
+    for (let i = 0; i < w * h; i++) {
+      const c = comps[lab[i]];
+      if (!c || small(c)) continue;
+      const k = c.owner === -2 ? geo[i] : c.owner;
+      if (k >= 0) { near[i] = k; wave.push(i); }
+    }
+    const done = new Set();
+    for (let step = 0; step < 6 * sp && wave.length; step++) {
+      const next = [];
+      for (const p of wave) {
+        const x = p % w, y = (p - x) / w;
+        for (const q of [x > left ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]) {
+          if (q < 0 || near[q] >= 0) continue;
+          near[q] = near[p]; next.push(q);
+          const id = lab[q];
+          if (id && !done.has(id) && small(comps[id])) { done.add(id); comps[id].owner = near[p]; }
+        }
+      }
+      wave = next;
+    }
+    // Un accent en chapeau « ^ » s'écrit au-dessus de sa note : il va à la portée du dessous
+    comps.forEach((c, id) => {
+      if (!c || c.touches) return;
+      const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1;
+      if (cw < 0.6 * sp || ch < 0.6 * sp || cw > 2.2 * sp || ch > 2 * sp) return;
+      const ink = (xa, xb, ya, yb) => {
+        for (let y = c.y0 + Math.floor(ya * ch); y < c.y0 + Math.ceil(yb * ch); y++)
+          for (let x = c.x0 + Math.floor(xa * cw); x < c.x0 + Math.ceil(xb * cw); x++) if (lab[y * w + x] === id) return true;
+        return false;
+      };
+      const hat = ink(0.33, 0.67, 0, 0.25) && !ink(0, 0.15, 0, 0.2) && !ink(0.85, 1, 0, 0.2) &&
+        ink(0, 0.3, 0.75, 1) && ink(0.7, 1, 0.75, 1) && !ink(0.4, 0.6, 0.8, 1);
+      const below = staves.findIndex(s => s.top > c.y1);
+      if (hat && below >= 0 && staves[below].top - c.y1 < 6 * sp) c.owner = below;
+    });
     // Limite entre deux portées : la ligne la moins encrée, près du milieu
     const rows = new Int32Array(h);
     for (let y = 0; y < h; y++) for (let x = left; x < w; x++) rows[y] += b[y * w + x];
@@ -212,11 +254,14 @@
   }
 
   // La ligne de musique de la portée k
-  function staffBand(g, w, h, ink, k) {
+  function staffBand(g, w, h, ink, k, reach = 7) {
     const { staves, sp, cuts } = ink, s = staves[k];
-    const lo = k ? Math.max(staves[k - 1].bot + 2, s.top - 7 * sp) : s.top - 7 * sp;
+    // La portée du haut emporte aussi les tempos et repères : on monte plus haut, sans les recopier à part
+    const lo = k ? Math.max(staves[k - 1].bot + 2, s.top - 7 * sp) : s.top - reach * sp;
     const hi = k + 1 < staves.length ? Math.min(staves[k + 1].top - 2, s.bot + 7 * sp) : s.bot + 5 * sp;
-    return extract(g, w, h, ink, lo, hi + 1, (c, i) => c.owner === k || (c.owner === -2 && ink.geo[i] === k));
+    return extract(g, w, h, ink, lo, hi + 1, (c, i) =>
+      // ce qui reste des noms d'instruments, à gauche du système, n'est pas repris
+      (c.touches || c.x0 > ink.x0 + sp) && (c.owner === k || (c.owner === -2 && ink.geo[i] === k)));
   }
 
   // Tempos et repères écrits au-dessus du système (première portée).
@@ -236,8 +281,8 @@
   function numbersBelow(g, w, h, ink, k) {
     const s = ink.staves[k], sp = ink.sp;
     return extract(g, w, h, ink, s.bot + 0.6 * sp, s.bot + 5 * sp, c =>
-      !c.touches && c.y0 > s.bot + 0.8 * sp && c.y0 < s.bot + 3 * sp && c.x0 > ink.x0 + 2 * sp &&
-      c.x1 - c.x0 < 2.5 * sp && c.y1 - c.y0 > 1.1 * sp && c.y1 - c.y0 < 1.9 * sp);
+      !c.touches && c.y0 > s.bot + 0.8 * sp && c.y0 < s.bot + 3 * sp && c.x0 > ink.x0 + 5.5 * sp &&
+      c.x1 - c.x0 < 2.5 * sp && c.y1 - c.y0 > 1.3 * sp && c.y1 - c.y0 < 1.9 * sp);
   }
 
   const api = { binarize, skewAngle, findStaves, spacing, staffStart, analyseInk, staffBand, marksAbove, numbersBelow };
