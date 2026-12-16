@@ -16,6 +16,8 @@ function progress(done, total, msg) {
   $('#status').textContent = msg;
 }
 const tick = () => new Promise(r => setTimeout(r));
+// Le navigateur tarde à libérer les images : on les vide dès qu'elles ne servent plus
+const release = c => { c.width = c.height = 0; };
 
 // ---------- Images ----------
 function toCanvas(g, w, h) {
@@ -194,6 +196,12 @@ async function start(file) {
     parts = await readNames(pages[ref]);
     pages.forEach(p => p.staves.forEach((s, i) => { s.inst = p.staves.length % N === 0 ? i % N : -1; }));
     cur = ref;
+    for (let n = 0; n < pages.length; n++) {
+      if (!pages[n].staves.length) continue;
+      progress(n, pages.length, `Analyse des portées, page ${n + 1} sur ${pages.length}…`);
+      await tick();
+      ink(pages[n]);
+    }
     $('#title').value = file.name.replace(/\.pdf$/i, '').replace(/[_ ]*(conducteur|full[_ ]score|score)[_ ]*/i, ' ').replace(/_/g, ' ').replace(/[\s-]+$/, '').trim() || 'Parties';
     // Portées très serrées : les barres de mesure sont trop peu sûres pour refaire les lignes
     $('#engrave').checked = pages[ref].w === WIDTH;
@@ -267,6 +275,17 @@ $('#view').addEventListener('pointerup', () => {
 });
 
 // ---------- Parties ----------
+// Pendant un calcul : bouton « en cours », les autres bloqués, et message en cas d'erreur
+let working = false;
+async function busy(button, job) {
+  if (working) return;
+  working = true;
+  const label = button.textContent;
+  button.disabled = true; button.textContent = 'En cours…';
+  await new Promise(r => setTimeout(r, 30));
+  try { await job(); } catch (e) { console.error(e); alert(e.message || e); }
+  button.disabled = false; button.textContent = label; working = false;
+}
 function showParts() {
   const box = $('#parts'); box.innerHTML = '';
   parts.forEach((pt, k) => {
@@ -278,22 +297,23 @@ function showParts() {
     name.value = pt.name;
     name.addEventListener('input', () => { pt.name = name.value; });
     name.addEventListener('change', showPage);
-    row.querySelector('.see').addEventListener('click', () => {
-      const sheets = layout(k), out = $('#out'); out.innerHTML = '';
+    row.querySelector('.see').addEventListener('click', e => busy(e.target, async () => {
+      const sheets = await layout(k), out = $('#out');
+      out.querySelectorAll('canvas').forEach(release); out.innerHTML = '';
       sheets.forEach(s => out.appendChild(s));
       out.scrollIntoView({ behavior: 'smooth' });
-    });
-    row.querySelector('.dl').addEventListener('click', async () => {
-      try { download(await buildPdf(k), fileName(k), 'application/pdf'); } catch (e) { alert(e.message || e); }
-    });
+    }));
+    row.querySelector('.dl').addEventListener('click', e => busy(e.target, async () => {
+      download(await buildPdf(k), fileName(k), 'application/pdf');
+    }));
     box.appendChild(row);
   });
 }
 
 // Mise en page « partie » : mesures replacées sur des lignes neuves
-function engrave(k) {
+async function engrave(k) {
   const W = WIDTH, H = Math.round(WIDTH * Math.SQRT2), M = 90;
-  for (const p of pages) if (p.staves.some(s => s.inst === k)) ink(p);
+  for (const p of pages) if (p.staves.some(s => s.inst === k)) { await tick(); ink(p); }
   const { list, prefixes, header } = window.Gravure.measures(pages, k, parts.length, $('#marks').checked);
   if (!list.length) return null;
   const sp = ink(list[0].p).sp;
@@ -368,16 +388,18 @@ function engrave(k) {
     }
     y += rowH + 8;
   });
+  cache.forEach(release);
   return sheets;
 }
 
 // Mise en page « comme le conducteur » : une ligne par système
-function layout(k) {
-  if ($('#engrave').checked) { const s = engrave(k); if (s) return s; }
+async function layout(k) {
+  if ($('#engrave').checked) { const s = await engrave(k); if (s) return s; }
   const W = WIDTH, H = Math.round(WIDTH * Math.SQRT2), M = 70;
   const marks = $('#marks').checked;
   const rows = [];
   for (const p of pages) {
+    await tick();
     const info = ink(p), N = parts.length;
     p.staves.forEach((s, i) => {
       if (s.inst !== k) return;
@@ -416,7 +438,9 @@ function layout(k) {
     if (y + total > H - M) newSheet();
     for (const b of r.bands) {
       ctx.globalCompositeOperation = 'darken';
-      ctx.drawImage(toCanvas(b.data, b.w, b.h), r.x, 0, r.w, b.h, M, y, W - 2 * M, b.h * scale);
+      const band = toCanvas(b.data, b.w, b.h);
+      ctx.drawImage(band, r.x, 0, r.w, b.h, M, y, W - 2 * M, b.h * scale);
+      release(band);
       ctx.globalCompositeOperation = 'source-over';
       y += (b.h + 3) * scale;
     }
@@ -427,8 +451,9 @@ function layout(k) {
 
 async function buildPdf(k) {
   const out = await PDFLib.PDFDocument.create();
-  for (const c of layout(k)) {
+  for (const c of await layout(k)) {
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+    release(c);
     const jpg = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
     out.addPage([595.28, 841.89]).drawImage(jpg, { x: 0, y: 0, width: 595.28, height: 841.89 });
   }
@@ -444,6 +469,8 @@ function download(bytes, name, type) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 $('#zip').addEventListener('click', async e => {
+  if (working) return;
+  working = true;
   const b = e.target; b.disabled = true;
   try {
     const zip = new JSZip(), used = new Set();
@@ -456,5 +483,5 @@ $('#zip').addEventListener('click', async e => {
     }
     download(await zip.generateAsync({ type: 'uint8array' }), safe($('#title').value || 'parties') + '.zip', 'application/zip');
   } catch (err) { alert(err.message || err); }
-  b.disabled = false; b.textContent = '⬇ Toutes les parties (ZIP)';
+  b.disabled = false; b.textContent = '⬇ Toutes les parties (ZIP)'; working = false;
 });
