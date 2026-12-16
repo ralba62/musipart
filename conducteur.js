@@ -62,7 +62,7 @@ async function readNames(p) {
     workerPath: LIB + 'tesseract/worker.min.js', corePath: LIB + 'core', langPath: LIB + 'lang',
   });
   const k = ink(p), sp = k.sp;
-  const right = Math.max(40, Math.round(k.x0 - 1.1 * sp));   // à gauche du trait du système
+  const right = Math.max(40, Math.round(k.x0 - 1.4 * sp));   // à gauche du trait du système
   // Colonne des noms, débarrassée des crochets et traits qui gênent la lecture
   const bin = C.binarize(p.g, p.w, p.h), col = new Uint8Array(right * p.h).fill(255);
   for (let y = 0; y < p.h; y++) for (let x = 0; x < right; x++) col[y * right + x] = p.g[y * p.w + x];
@@ -260,10 +260,11 @@ function layout(k) {
     p.staves.forEach((s, i) => {
       if (s.inst !== k) return;
       const first = i - (i % N), last = Math.min(p.staves.length - 1, first + N - 1);
+      // La première page porte le grand titre : on monte moins haut
+      const reach = p === pages[0] ? 6.5 : 9.5;
       const bands = [
-        marks && i !== first ? C.marksAbove(p.g, p.w, p.h, info, first, p === pages[0] ? 6.5 : 9.5) : null,
-        marks && i === first ? C.marksAbove(p.g, p.w, p.h, info, i, p === pages[0] ? 6.5 : 9.5) : null,
-        C.staffBand(p.g, p.w, p.h, info, i),
+        marks && i !== first ? C.marksAbove(p.g, p.w, p.h, info, first, reach) : null,
+        C.staffBand(p.g, p.w, p.h, info, i, i === 0 ? reach : 7),
         marks ? C.numbersBelow(p.g, p.w, p.h, info, last) : null,
       ].filter(Boolean);
       rows.push({ bands, x: info.left, w: p.w - info.left });
