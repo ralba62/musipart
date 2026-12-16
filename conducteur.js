@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const WIDTH = 1654;                       // largeur de travail : A4 à 200 points par pouce
 const LIB = new URL('lib/', location.href).href;
 
-let pages = [];   // { g, w, h, staves:[{top,bot,inst}], ink }
+let pages = [];   // { w, h, staves:[{top,bot,inst}], g, ink } — g et ink sont gardés compressés (voir newPage)
 let parts = [];   // { name, label (image), on }
 let cur = 0;
 
@@ -30,9 +30,44 @@ function toGray(c) {
   for (let i = 0; i < g.length; i++) g[i] = (299 * d[4 * i] + 587 * d[4 * i + 1] + 114 * d[4 * i + 2]) / 1000;
   return g;
 }
-async function readPage(pdf, n) {
+
+// ---------- Mémoire ----------
+// Un conducteur de 70 pages ne tient pas en mémoire tel quel : les pages sont compressées (suites de valeurs
+// identiques) et seules les dernières utilisées sont gardées en clair.
+function pack(a) {
+  let n = 0;
+  for (let i = 0; i < a.length; i++) if (!i || a[i] !== a[i - 1]) n++;
+  const values = new a.constructor(n), ends = new Uint32Array(n);
+  for (let i = 0, j = -1; i < a.length; i++) { if (!i || a[i] !== a[i - 1]) values[++j] = a[i]; ends[j] = i + 1; }
+  return { values, ends, length: a.length };
+}
+function unpack(z) {
+  const a = new z.values.constructor(z.length);
+  for (let j = 0, i = 0; j < z.ends.length; j++) { a.fill(z.values[j], i, z.ends[j]); i = z.ends[j]; }
+  return a;
+}
+const recent = new Map();             // page -> { g, ink } en clair
+function open(p) {
+  let c = recent.get(p);
+  if (c) recent.delete(p);
+  else c = { g: unpack(p.zg), ink: p.zink && { ...p.zink, lab: unpack(p.zink.lab), geo: unpack(p.zink.geo) } };
+  recent.set(p, c);
+  if (recent.size > 3) recent.delete(recent.keys().next().value);
+  return c;
+}
+function newPage(g, w, h, staves) {
+  const p = { w, h, staves, zg: pack(g), zink: null };
+  Object.defineProperty(p, 'g', { get: () => open(p).g });
+  Object.defineProperty(p, 'ink', {
+    get: () => open(p).ink,
+    set: v => { open(p).ink = v; p.zink = v && { ...v, lab: pack(v.lab), geo: pack(v.geo) }; },
+  });
+  return p;
+}
+
+async function readPage(pdf, n, width = WIDTH) {
   const page = await pdf.getPage(n);
-  const vp = page.getViewport({ scale: WIDTH / page.getViewport({ scale: 1 }).width });
+  const vp = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
   const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
@@ -49,7 +84,10 @@ async function readPage(pdf, n) {
   }
   const g = toGray(c);
   const staves = C.findStaves(C.binarize(g, c.width, c.height), c.width, c.height);
-  return { g, w: c.width, h: c.height, staves, ink: null };
+  // Portées très serrées (grand orchestre) : on relit la page plus finement
+  const sp = C.spacing(staves);
+  if (width === WIDTH && staves.length && sp < 9) return readPage(pdf, n, Math.min(2600, Math.round(WIDTH * 10 / sp)));
+  return newPage(g, c.width, c.height, staves);
 }
 function ink(p) {
   if (!p.ink) p.ink = C.analyseInk(C.binarize(p.g, p.w, p.h), p.w, p.h, p.staves);
@@ -138,7 +176,7 @@ async function start(file) {
   if (!file) return;
   $('#step1').classList.add('hide'); $('#step2').classList.remove('hide');
   try {
-    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), wasmUrl: new URL('lib/pdfjs/wasm/', location.href).href }).promise;
     pages = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       progress(n - 1, pdf.numPages, `Page ${n} sur ${pdf.numPages}…`);
@@ -156,7 +194,9 @@ async function start(file) {
     parts = await readNames(pages[ref]);
     pages.forEach(p => p.staves.forEach((s, i) => { s.inst = p.staves.length % N === 0 ? i % N : -1; }));
     cur = ref;
-    $('#title').value = file.name.replace(/\.pdf$/i, '').replace(/[_ ]*conducteur[_ ]*/i, ' ').replace(/_/g, ' ').trim();
+    $('#title').value = file.name.replace(/\.pdf$/i, '').replace(/[_ ]*(conducteur|full[_ ]score|score)[_ ]*/i, ' ').replace(/_/g, ' ').replace(/[\s-]+$/, '').trim() || 'Parties';
+    // Portées très serrées : les barres de mesure sont trop peu sûres pour refaire les lignes
+    $('#engrave').checked = pages[ref].w === WIDTH;
     $('#step2').classList.add('hide'); $('#stepCheck').classList.remove('hide'); $('#stepParts').classList.remove('hide');
     showParts(); showPage();
   } catch (err) {
@@ -258,6 +298,7 @@ function engrave(k) {
   if (!list.length) return null;
   const sp = ink(list[0].p).sp;
   const Z = 12 / sp;                                  // taille de portée voulue sur la page
+  const hz = WIDTH / list[0].p.w;
   const preW = Math.max(...prefixes.map(q => q.xb - q.xa)) * Z;
   const rows = window.Gravure.lines(list, (W - 2 * M - preW) / Z);
   const cache = new Map();
@@ -271,7 +312,7 @@ function engrave(k) {
     if (!sheets.length) {
       ctx.font = 'bold 60px Georgia, serif'; ctx.fillText($('#title').value.toUpperCase(), W / 2, M + 40, W - 2 * M);
       ctx.textAlign = 'left'; ctx.font = 'bold 28px Georgia, serif'; ctx.fillText(parts[k].name, M, M + 120, W - 2 * M);
-      for (const g of header) ctx.drawImage(image(g.band), g.x0, g.y0 - g.band.y, g.x1 - g.x0 + 1, g.h, W - M - (g.x1 - g.x0 + 1), M + 100, g.x1 - g.x0 + 1, g.h);
+      for (const g of header) ctx.drawImage(image(g.band), g.x0, g.y0 - g.band.y, g.x1 - g.x0 + 1, g.h, W - M - (g.x1 - g.x0 + 1) * hz, M + 100, (g.x1 - g.x0 + 1) * hz, g.h * hz);
       y = M + 150;
     } else {
       ctx.font = 'bold 26px Georgia, serif'; ctx.fillText(`${parts[k].name} – ${sheets.length + 1}`, W / 2, M);
